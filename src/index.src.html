@@ -30,11 +30,26 @@ main{flex:1;position:relative;min-height:0}
 #karte{position:absolute;inset:0;background:#dfe5d8;z-index:0}
 .leaflet-container{font:inherit}
 .leaflet-control-attribution{font-size:11px}
-nav{background:var(--moos);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 6px calc(4px + var(--unten))}
-nav button{background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:14px;font-weight:600}
+nav{background:var(--moos);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 6px calc(4px + var(--unten))}
+nav button{background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:13px;font-weight:600}
 nav button:hover{background:var(--moos2)}
 nav svg{width:26px;height:26px}
 .rund{position:absolute;right:12px;z-index:5;width:48px;height:48px;padding:11px;border-radius:50%;background:var(--papier);box-shadow:0 1px 5px #0006}
+#wind{position:absolute;left:12px;top:12px;z-index:5;display:flex;align-items:center;gap:8px;min-height:48px;border-radius:24px;padding:4px 16px 4px 12px;background:var(--papier);box-shadow:0 1px 5px #0006;font-size:14px;line-height:1.2;text-align:left;max-width:calc(100% - 84px)}
+#wind svg{width:24px;height:24px;flex:none;color:#1464b4}#wind.alt{color:var(--leise)}#wind.alt svg{color:#8a9386}
+@media(min-width:760px){#wind{left:auto;right:72px}}
+.rose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:264px;margin-top:6px;border:0;padding:0}
+.rose label{position:relative;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:8px;background:#e8ece3;font-weight:600;cursor:pointer}
+.rose input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.rose label:has(:checked){background:var(--signal);color:var(--signalink)}.rose label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+fieldset{border:0;padding:0;margin:12px 0 0}legend{font-weight:600;padding:0}
+.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.ev{position:relative;width:36px;height:36px}
+.ev i{position:absolute;inset:3px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px/1 system-ui,sans-serif;background:#fff;color:#123a66;border:2.500px solid #1464b4;box-shadow:0 1px 3px #0008}
+.ev.s i{border-radius:7px;background:#8f1d16;color:#fff;border-color:#fff}
+.ev.an i{outline:3px solid var(--signal)}
+.ev svg{position:absolute;left:-16px;top:-16px;width:68px;height:68px;overflow:visible}
+.dist{background:#8f1d16;color:#fff;font-weight:700;font-size:13px;line-height:20px;border-radius:10px;text-align:center}
 #gps{top:12px}#ebenen{top:70px}#suche{top:128px}.rund.an{background:var(--signal)}
 #leiste{background:var(--moos);color:#fff;padding:10px 12px calc(10px + var(--unten))}
 #leiste p{margin:0 0 8px}#leiste .k{display:flex;gap:8px;flex-wrap:wrap}#leiste .k button{flex:1 1 auto}
@@ -75,6 +90,7 @@ label.c input{width:22px;height:22px;accent-color:#3d6b35;margin:0;flex:none}
 <button class="rund" id="gps" aria-label="Mein Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
 <button class="rund" id="ebenen" aria-label="Kartenansicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg></button>
 <button class="rund" id="suche" aria-label="Ort suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
+<button id="wind" aria-label="Windrichtung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-6 6 6-6 6 6"/></svg><span>Wind</span></button>
 <section id="blatt" hidden></section>
 <div id="meldung" role="status" hidden></div>
 </main>
@@ -83,6 +99,7 @@ label.c input{width:22px;height:22px;accent-color:#3d6b35;margin:0;flex:none}
 <button data-neu="ansitz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8 12 3l7 5M7 8v5h10V8M8 13 5 21m11-8 3 8M7 17h10"/></svg>Ansitz</button>
 <button data-neu="flaeche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m4 7 8-4 8 5-2 11-12 1zM5 14l9-10M6 19 19 8"/></svg>Fläche</button>
 <button data-neu="ort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2"/></svg>Ort</button>
+<button id="neu-e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5zM9 9h6M12 11v7m-3.500-3.500h7"/></svg>Ereignis</button>
 </nav>
 <div id="leiste" hidden></div>
 <script>/*LEAFLET_JS*/</script>
@@ -101,11 +118,18 @@ const FLAECHE={
 const OFFLINE=!window.VORSCHAU&&isSecureContext&&'caches' in window&&'serviceWorker' in navigator&&location.protocol!=='file:';
 const FARBE=Object.assign({},...Object.values(FLAECHE));
 const RINGE=[50,100,150,200];
+const WILD={Rehwild:'RE',Schwarzwild:'SW',Rotwild:'RW',Damwild:'DW',Muffelwild:'MW',Fuchs:'FU',Dachs:'DA','Waschbär':'WB',Marderhund:'MH',Steinmarder:'SM',Baummarder:'BM',Mink:'MI',Nutria:'NU',Feldhase:'HA',Wildkaninchen:'KA',Fasan:'FA',Stockente:'EN',Graugans:'GG',Nilgans:'NG',Ringeltaube:'TA','Krähe':'KR',Elster:'EL','Sonstiges Wild':'?'};
+const NURSICHT={Wolf:'WO',Luchs:'LU',Wildkatze:'WK',Uhu:'UH',Seeadler:'SA',Schwarzstorch:'SS'}; // in der Strecke nicht wählbar
+const KUERZEL={...WILD,...NURSICHT};
+const HIMMEL=['N','NO','O','SO','S','SW','W','NW'],HIMMELWORT=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];
+const ROSE=[315,0,45,270,null,90,225,180,135];
+const sektor=g=>Math.round(((g%360)+360)%360/45)%8;
 const WORT={grenze:'Reviergrenze',ansitz:'Ansitz',flaeche:'Fläche',ort:'Ort'};
 
 /* ---------- Daten ----------
  objekte: {id,typ,art,name,notiz,gatter,geometrie(GeoJSON),von,angelegt,geaendert}
- ereignisse: für Sichtungen und Strecke vorgesehen, Ansitze werden per id verknüpft. */
+ ereignisse: {id,art:'sichtung'|'strecke',zeit(Ortszeit),wildart,anzahl,geschlecht,klasse,gewicht,zug(Grad oder null),
+   stand:{id,name,coordinates} = von wo gesehen oder erlegt (Kopie, bleibt auch ohne den Ansitz gültig),notiz,geometrie,von,angelegt,geaendert} */
 const V=window.VORSCHAU||null, KEY=V?V.key:'revierplan.v1', $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const neuId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -119,7 +143,9 @@ function pruefe(d){
     const g=o&&o.geometrie, ok=o&&WORT[o.typ]&&typeof o.id==='string'&&g&&(['ansitz','ort'].includes(o.typ)?g.type==='Point'&&punktOk(g.coordinates):g.type==='Polygon'&&Array.isArray(g.coordinates?.[0])&&g.coordinates[0].length>3&&g.coordinates[0].every(punktOk));
     if(!ok)throw Error('Die Datei enthält einen beschädigten Eintrag.');
   }
-  return {...leer(),...d};
+  d={...leer(),...d};
+  if(!Array.isArray(d.ereignisse)||!d.ereignisse.every(e=>e&&['sichtung','strecke'].includes(e.art)&&typeof e.id==='string'&&!isNaN(new Date(e.zeit))&&e.geometrie?.type==='Point'&&punktOk(e.geometrie.coordinates)&&(!e.stand||punktOk(e.stand.coordinates))&&(e.zug==null||zahl(e.zug))))throw Error('Die Datei enthält ein beschädigtes Ereignis.');
+  return d;
 }
 let daten=leer(),sicht={},speicherOk=true,kaputt=false;
 const lies=k=>{try{return localStorage.getItem(k)}catch{speicherOk=false;return null}};
@@ -166,7 +192,7 @@ GRUND[grund][1].addTo(karte);
 let bildHinweis=false; // nur einmal je Start, und nie über eine andere Meldung
 if(!V)for(const [,l] of Object.values(GRUND)){let f=0;l.on('loading',()=>f=0).on('tileerror',()=>{if(++f>2&&!bildHinweis&&$('meldung').hidden){bildHinweis=true;melde('Kartenbilder laden nicht. Deine Einträge bleiben trotzdem nutzbar.')}})}
 for(const [n,z] of [['flaechen',401],['grenzen',402],['ringe',403]])karte.createPane(n).style.zIndex=z;
-const gObj=L.layerGroup().addTo(karte),gRing=L.layerGroup().addTo(karte),gZeich=L.layerGroup().addTo(karte);
+const gObj=L.layerGroup().addTo(karte),gRing=L.layerGroup().addTo(karte),gWind=L.layerGroup().addTo(karte),gZeich=L.layerGroup().addTo(karte);
 const SYM={
  ansitz:'<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#ff6a13" stroke="#fff" stroke-width="2"/><path d="M9 14l8-6 8 6M11 14v5h12v-5M12 19l-3 8M22 19l3 8M11 23h12" fill="none" stroke="#1d0d00" stroke-width="2.2" stroke-linejoin="round"/></svg>',
  ort:'<svg viewBox="0 0 34 34"><path d="M17 32s10-10 10-18a10 10 0 1 0-20 0c0 8 10 18 10 18z" fill="#22301f" stroke="#fff" stroke-width="2"/><circle cx="17" cy="14" r="4" fill="#fff"/></svg>'};
@@ -192,12 +218,42 @@ function zeichne(){
       L.marker(l.getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name||o.art)}</b>`,iconSize:[0,0]})}).addTo(gObj);
     }
   }
+  for(const e of daten.ereignisse){
+    if(e.id===aus||!sichtbar(e))continue;
+    const [x,y]=e.geometrie.coordinates,t=`${e.art==='strecke'?'Strecke':'Sichtung'}: ${e.wildart}`;
+    L.marker([y,x],{icon:evIcon(e,e.id===gewaehlt),bubblingMouseEvents:true,alt:t,title:t,zIndexOffset:e.id===gewaehlt?800:300}).on('click',v=>{if(modus)return;L.DomEvent.stopPropagation(v);waehleE(e.id)}).addTo(gObj);
+    if(e.id===gewaehlt&&e.stand){
+      const [a,b]=e.stand.coordinates;
+      L.polyline([[b,a],[y,x]],{pane:'ringe',color:'#fff',weight:6,interactive:false}).addTo(gObj);
+      L.polyline([[b,a],[y,x]],{pane:'ringe',color:'#8f1d16',weight:3,interactive:false}).addTo(gObj);
+      L.circleMarker([b,a],{pane:'ringe',radius:7,color:'#fff',weight:2,fillColor:'#8f1d16',fillOpacity:1,interactive:false}).addTo(gObj);
+      L.marker([(b+y)/2,(a+x)/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'dist',html:meter(L.latLng(b,a).distanceTo([y,x])),iconSize:[64,20]})}).addTo(gObj);
+    }
+  }
   $('titel').textContent=daten.name;
   const gr=daten.objekte.filter(o=>o.typ==='grenze'),n=daten.objekte.filter(o=>o.typ==='ansitz').length;
   $('stand').textContent=(gr.length?ha(gr.reduce((s,o)=>s+hektar(ringPts(o)),0)):'Noch keine Grenze')+`, ${n} ${n===1?'Ansitz':'Ansitze'}`;
 }
+const meter=m=>m<1000?Math.round(m)+' m':(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km';
+function evIcon(e,an){
+  const pf=e.zug==null?'':`<svg viewBox="0 0 68 68"><g transform="rotate(${+e.zug} 34 34)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34 15V2m-6 6 6-6 6 6" stroke="#fff" stroke-width="7"/><path d="M34 15V2m-6 6 6-6 6 6" stroke="#1464b4" stroke-width="3.500"/></g></svg>`;
+  return L.divIcon({className:'',html:`<div class="ev${e.art==='strecke'?' s':''}${an?' an':''}">${pf}<i>${esc(KUERZEL[e.wildart]||'?')}</i></div>`,iconSize:[36,36]});
+}
+function sichtbar(e){
+  if(e.id===gewaehlt)return true;
+  if(sicht[e.art]===false)return false;
+  const z=sicht.zeitraum||'alle',d=new Date(e.zeit),n=new Date();
+  if(z==='30')return n-d<30*864e5;
+  if(z==='jahr'){const j=n.getMonth()<3?n.getFullYear()-1:n.getFullYear();return d>=new Date(j,3,1)} // Jagdjahr ab 1. April
+  return true;
+}
 function ringe(l){
   gRing.clearLayers();if(!l)return;
+  if(sicht.wind){ // Witterung zieht mit dem Wind: Fächer auf der windabgewandten Seite
+    const c=L.latLng(l),p=[c],nach=sicht.wind.von+180,cos=Math.cos(c.lat*Math.PI/180);
+    for(let a=-25;a<=25;a+=5){const w=(nach+a)*Math.PI/180;p.push([c.lat+200*Math.cos(w)/111195,c.lng+200*Math.sin(w)/111195/cos])}
+    L.polygon(p,{pane:'ringe',stroke:false,fillColor:'#1464b4',fillOpacity:.38,interactive:false}).addTo(gRing);
+  }
   for(const r of RINGE){
     L.circle(l,{pane:'ringe',radius:r,color:'#1d0d00',weight:5,opacity:.55,fill:false,interactive:false}).addTo(gRing);
     L.circle(l,{pane:'ringe',radius:r,color:'#ff6a13',weight:2.5,fill:false,interactive:false}).addTo(gRing);
@@ -223,7 +279,7 @@ function melde(t,knopf,fn){
   m.hidden=false;uhr=setTimeout(()=>m.hidden=true,knopf?9000:6000);
 }
 function blatt(html,ev={}){
-  const b=$('blatt');b.innerHTML=html;b.hidden=false;b.scrollTop=0;
+  const b=$('blatt');b.onchange=null;b.innerHTML=html;b.hidden=false;b.scrollTop=0;
   for(const k in ev){const e=b.querySelector('#'+k);if(e)e.onclick=ev[k]}
   const z=b.querySelector('#zu');if(z&&!ev.zu)z.onclick=schliesse;
 }
@@ -237,9 +293,15 @@ function waehle(id){
   blatt(kopf(name)+`<p class="leise">${esc(info)}</p>${o.notiz?`<p class="notiz">${esc(o.notiz)}</p>`:''}
    <div class="k"><button id="aendern">Bearbeiten</button><button id="form">${pkt?'Verschieben':'Form ändern'}</button>${o.typ==='grenze'?'<button id="teil">Weitere Teilfläche</button>':''}<button id="loesch" class="weg">Löschen</button></div>`,{
    aendern:()=>formular(o.typ,o.geometrie,o),
-   form:()=>pkt?setze(o.typ,o):ecken(o.typ,o),
+   form:()=>pkt?setzeObjekt(o.typ,o):ecken(o.typ,o),
    teil:()=>ecken('grenze'),
    loesch(){const i=daten.objekte.indexOf(o);daten.objekte.splice(i,1);sichere();schliesse();melde(`„${name}“ gelöscht.`,'Rückgängig',()=>{daten.objekte.splice(i,0,o);sichere();zeichne()})}});
+  if(o.typ==='ansitz'){
+    const v=daten.ereignisse.filter(e=>e.stand?.id===o.id),zs=v.filter(e=>e.art==='sichtung').length,zt=v.length-zs,t=[];
+    if(v.length)t.push(`Von hier: ${zs} ${zs===1?'Sichtung':'Sichtungen'}, ${zt} erlegt.`);
+    if(sicht.wind)t.push(`Deine Witterung zieht nach ${HIMMELWORT[sektor(sicht.wind.von+180)]} (blauer Fächer)${windAlt()?', Windangabe ist veraltet':''}.`);
+    if(t.length){const p=document.createElement('p');p.textContent=t.join(' ');$('blatt').querySelector('.k').before(p)}
+  }
   if(o.typ==='ansitz'){const [x,y]=o.geometrie.coordinates,l=L.latLng(y,x);ringe(l);zeige(l.toBounds(430))}
 }
 function formular(typ,geo,o){
@@ -279,22 +341,112 @@ function ende(){
 /* Bedienleiste ausblenden, solange das Formular offen ist. Entwurf bleibt erhalten. */
 function leiste(html,ev){const l=$('leiste');l.innerHTML=html;for(const k in ev)if($(k))$(k).onclick=ev[k]}
 
-function setze(typ,o){ // Punkt setzen oder verschieben
-  start({art:'punkt',typ,id:o?.id});
+/* Punkt auf der Karte wählen. k: {text,icon,id,start,ring,knopf,fertig(geometrie),abbruch} */
+function setze(k){
+  start({art:'punkt',id:k.id});
   let mk=null;
-  const fertig=()=>{const g=punkt(mk.getLatLng());
-    if(o){o.geometrie=g;o.geaendert=new Date().toISOString();sichere();ende();waehle(o.id)}
-    else{$('leiste').hidden=true;formular(typ,g)}};
-  const text=()=>leiste(`<p>${mk?'Ziehe das Symbol, bis es genau sitzt.':`Tippe auf die Stelle, an der ${typ==='ansitz'?'der Ansitz steht':'der Ort liegt'}.`}</p>
-   <div class="k"><button id="l-ab">Abbrechen</button>${V?'':'<button id="l-hier">Mein Standort</button>'}<button id="l-ok" class="haupt"${mk?'':' disabled'}>${o?'Speichern':'Weiter'}</button></div>`,
-   {'l-ab'(){ende();if(o)waehle(o.id)},'l-ok':fertig,'l-hier':()=>orte(p=>{if(modus?.auf){modus.auf(p);karte.setView(p,Math.max(karte.getZoom(),17))}})});
+  const text=()=>leiste(`<p>${mk?'Ziehe das Symbol, bis es genau sitzt.':k.text}</p>
+   <div class="k"><button id="l-ab">Abbrechen</button>${V?'':'<button id="l-hier">Mein Standort</button>'}<button id="l-ok" class="haupt"${mk?'':' disabled'}>${k.knopf||'Weiter'}</button></div>`,
+   {'l-ab'(){ende();k.abbruch?.()},'l-ok':()=>k.fertig(punkt(mk.getLatLng())),'l-hier':()=>orte(p=>{if(modus?.auf){modus.auf(p);karte.setView(p,Math.max(karte.getZoom(),17))}})});
   modus.auf=l=>{
-    if(mk)mk.setLatLng(l);else{mk=L.marker(l,{icon:icon(typ,o?.name),draggable:true,autoPan:true}).on('drag',()=>typ==='ansitz'&&ringe(mk.getLatLng())).addTo(gZeich);text()}
-    if(typ==='ansitz')ringe(l);
+    if(mk)mk.setLatLng(l);else{mk=L.marker(l,{icon:k.icon,draggable:true,autoPan:true,zIndexOffset:900}).on('drag',()=>k.ring&&ringe(mk.getLatLng())).addTo(gZeich);text()}
+    if(k.ring)ringe(l);
   };
   text();
-  if(o){const [x,y]=o.geometrie.coordinates;modus.auf(L.latLng(y,x))}
+  if(k.start){const [x,y]=k.start.coordinates;modus.auf(L.latLng(y,x))}
 }
+function setzeObjekt(typ,o){
+  setze({text:`Tippe auf die Stelle, an der ${typ==='ansitz'?'der Ansitz steht':'der Ort liegt'}.`,icon:icon(typ,o?.name),id:o?.id,start:o?.geometrie,ring:typ==='ansitz',knopf:o?'Speichern':'Weiter',abbruch:()=>o&&waehle(o.id),
+   fertig(g){if(o){o.geometrie=g;o.geaendert=new Date().toISOString();sichere();ende();waehle(o.id)}else{$('leiste').hidden=true;formular(typ,g)}}});
+}
+
+/* ---------- Ereignisse ---------- */
+const rose=(name,wert,mitte)=>`<div class="rose">${ROSE.map(g=>g===null&&!mitte?'<span></span>':`<label><input type="radio" name="${name}" value="${g??''}"${wert===g?' checked':''}>${g===null?mitte:HIMMEL[g/45]}</label>`).join('')}</div>`;
+const zeitText=z=>new Date(z).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
+const lokal=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+const standName=e=>{const o=e.stand.id&&obj(e.stand.id);return o?o.name||o.art:e.stand.name||'freier Stelle'};
+function neuesEreignis(){
+  const von=gewaehlt&&obj(gewaehlt)?.typ==='ansitz'?gewaehlt:null,los=art=>setzeE(art,null,von);
+  blatt(kopf('Was ist passiert?')+`${von?`<p class="leise">Von ${esc(obj(von).name||obj(von).art)} aus.</p>`:''}<div class="k"><button id="n-si" class="haupt">Wild gesehen</button><button id="n-st" class="haupt">Wild erlegt</button></div>`,{'n-si':()=>los('sichtung'),'n-st':()=>los('strecke')});
+}
+function setzeE(art,e,von){
+  setze({text:art==='strecke'?'Tippe auf die Stelle, an der das Wild lag.':'Tippe auf die Stelle, an der du das Wild gesehen hast.',icon:evIcon(e||{art,wildart:''}),id:e?.id,start:e?.geometrie,knopf:e?'Speichern':'Weiter',abbruch:()=>e&&waehleE(e.id),
+   fertig(g){if(e){e.geometrie=g;e.geaendert=new Date().toISOString();sichere();ende();waehleE(e.id)}else{$('leiste').hidden=true;formularE(art,g,null,von)}}});
+  if(von){const [x,y]=obj(von).geometrie.coordinates;ringe(L.latLng(y,x))} // Ringe helfen beim Schätzen der Entfernung
+}
+function formularE(art,geo,e,von){
+  const st=art==='strecke',hier=L.latLng(geo.coordinates[1],geo.coordinates[0]),wild=st?WILD:KUERZEL;
+  const letzte=daten.ereignisse.filter(x=>x.art===art).pop()?.wildart,w=e?.wildart||(wild[letzte]?letzte:'Rehwild');
+  const an=daten.objekte.filter(o=>o.typ==='ansitz').map(o=>({o,d:hier.distanceTo([o.geometrie.coordinates[1],o.geometrie.coordinates[0]])})).sort((a,b)=>a.d-b.d);
+  const akt=e?.stand?(e.stand.id&&obj(e.stand.id)?e.stand.id:'bleibt'):e?'':von||'',zeit=e?.zeit||lokal(new Date());
+  const op=(v,t)=>`<option value="${esc(v)}"${v===akt?' selected':''}>${esc(t)}</option>`,gl=['','männlich','weiblich'];
+  blatt(`<form id="fe"><h2>${st?'Wild erlegt':'Wild gesehen'}</h2>
+   <label class="f">Wildart<select id="e-wild">${Object.keys(wild).map(x=>`<option${x===w?' selected':''}>${x}</option>`).join('')}</select></label>
+   <div class="zwei"><label class="f">Anzahl<input id="e-zahl" type="number" inputmode="numeric" min="1" max="500" required value="${+e?.anzahl||1}"></label>
+   <label class="f">Geschlecht<select id="e-ges">${gl.map(x=>`<option value="${x}"${x===(e?.geschlecht||'')?' selected':''}>${x||'nicht bekannt'}</option>`).join('')}</select></label></div>
+   <label class="f">${st?'Erlegt von':'Gesehen von'}<select id="e-stand">${op('','nicht angegeben')}${e?.stand&&akt==='bleibt'?op('bleibt',e.stand.name||'freie Stelle (bleibt)'):''}${an.map(({o,d})=>op(o.id,`${o.name||o.art}, ${meter(d)}`)).join('')}${op('karte','andere Stelle auf der Karte …')}</select></label>
+   ${st?'':`<fieldset><legend>Wohin ist es gezogen?</legend>${rose('zug',e?.zug??null,'offen')}</fieldset>`}
+   <label class="f">Zeitpunkt<input id="e-zeit" type="datetime-local" required value="${esc(zeit)}"></label>
+   <div class="zwei"><label class="f">Altersklasse<input id="e-kl" maxlength="40" placeholder="z. B. Überläufer" value="${esc(e?.klasse)}"></label>
+   ${st?`<label class="f">Gewicht in kg<input id="e-kg" type="number" inputmode="decimal" min="0" max="500" step="0.1" value="${esc(e?.gewicht)}"></label>`:''}</div>
+   <label class="f">Notiz<textarea id="e-notiz" rows="2" maxlength="2000">${esc(e?.notiz)}</textarea></label>
+   <div class="k"><button class="haupt" type="submit">Speichern</button><button type="button" id="ab">Abbrechen</button></div></form>`,
+   {ab(){ende();e?waehleE(e.id):schliesse()}});
+  let zeitNeu=!!e;$('e-zeit').onchange=()=>zeitNeu=true;
+  $('fe').onsubmit=v=>{
+    v.preventDefault();const jetzt=new Date(),s=$('e-stand').value,o=obj(s),z=document.querySelector('[name=zug]:checked')?.value;
+    const n={...(e||{id:neuId(),art,von:'ich',angelegt:jetzt.toISOString()}),geometrie:geo,geaendert:jetzt.toISOString(),wildart:$('e-wild').value,anzahl:+$('e-zahl').value||1,geschlecht:$('e-ges').value,klasse:$('e-kl').value.trim(),notiz:$('e-notiz').value.trim(),zeit:zeitNeu?$('e-zeit').value:lokal(jetzt),
+      zug:st||!z?null:+z,gewicht:st&&$('e-kg').value?+$('e-kg').value:null,
+      // ein unveränderter Ansitz behält die damals gespeicherte Lage
+      stand:s==='bleibt'||s==='karte'||(e?.stand&&e.stand.id===s)?e?.stand||null:o?{id:o.id,name:o.name||o.art,coordinates:[...o.geometrie.coordinates]}:null};
+    e?daten.ereignisse[daten.ereignisse.findIndex(x=>x.id===e.id)]=n:daten.ereignisse.push(n);
+    sichere();ende();waehleE(n.id);
+    if(s==='karte')setze({text:st?'Tippe auf die Stelle, von der du geschossen hast.':'Tippe auf die Stelle, von der du das Wild gesehen hast.',icon:icon('ort',''),start:n.stand,knopf:'Speichern',abbruch:()=>waehleE(n.id),fertig(g){n.stand={name:'',coordinates:g.coordinates};sichere();ende();waehleE(n.id)}});
+  };
+}
+function waehleE(id){
+  const e=daten.ereignisse.find(x=>x.id===id);if(!e)return schliesse();
+  gewaehlt=id;ringe(null);zeichne();
+  const st=e.art==='strecke',[x,y]=e.geometrie.coordinates,z=[];
+  z.push([e.geschlecht,e.klasse,e.gewicht?e.gewicht.toLocaleString('de-DE')+' kg':''].filter(Boolean).join(', '));
+  if(e.stand)z.push(`${st?'Erlegt':'Gesehen'} von: ${standName(e)}, ${meter(L.latLng(y,x).distanceTo([e.stand.coordinates[1],e.stand.coordinates[0]]))}`);
+  if(e.zug!=null)z.push(`Gezogen nach ${HIMMELWORT[sektor(e.zug)]}`);
+  blatt(kopf(`${e.anzahl>1?e.anzahl+'× ':''}${e.wildart} ${st?'erlegt':'gesehen'}`)+`<p class="leise">${esc(zeitText(e.zeit))}</p>${z.filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join('')}${e.notiz?`<p class="notiz">${esc(e.notiz)}</p>`:''}
+   <div class="k"><button id="aendern">Bearbeiten</button><button id="form">Verschieben</button><button id="loesch" class="weg">Löschen</button></div>`,{
+   aendern:()=>formularE(e.art,e.geometrie,e),form:()=>setzeE(e.art,e),
+   loesch(){const i=daten.ereignisse.indexOf(e);daten.ereignisse.splice(i,1);sichere();schliesse();melde(`${e.wildart} gelöscht.`,'Rückgängig',()=>{daten.ereignisse.splice(i,0,e);sichere();zeichne()})}});
+  const b=L.latLngBounds([[y,x],...(e.stand?[[e.stand.coordinates[1],e.stand.coordinates[0]]]:[])]).pad(.3);
+  zeige(e.stand?b:L.latLng(y,x).toBounds(300));
+}
+$('neu-e').onclick=neuesEreignis;
+
+/* ---------- Wind (gilt für dieses Gerät, nicht Teil des Revierplans) ---------- */
+const windAlt=()=>!!sicht.wind&&Date.now()-sicht.wind.zeit>3*36e5;
+function windBild(){
+  const w=sicht.wind,b=$('wind');b.classList.toggle('alt',windAlt());
+  b.querySelector('svg').style.transform=`rotate(${w?w.von+180:0}deg)`;
+  b.querySelector('span').textContent=w?`Wind aus ${HIMMEL[sektor(w.von)]}${w.kmh!=null?`, ${w.kmh} km/h`:''}${windAlt()?', veraltet':''}`:'Wind';
+}
+function setzeWind(w){sicht.wind=w;merkeSicht();windBild()}
+$('wind').onclick=()=>{
+  if(modus)return;
+  const w=sicht.wind,von=gewaehlt&&obj(gewaehlt)?.typ==='ansitz'?gewaehlt:null,fertig=()=>von?waehle(von):schliesse();
+  blatt(kopf('Wind')+`<p class="leise">${w?esc(`${w.quelle==='vorhersage'?'Wettermodell':'Von dir eingestellt'}, ${zeitText(w.zeit)}${w.boen!=null?`, Böen bis ${w.boen} km/h`:''}`):'Noch kein Wind eingestellt.'}</p>
+   ${V?'':'<button id="w-netz" class="haupt">Aktuellen Wind laden</button><p class="leise">Von Open-Meteo, auf 1 km gerundete Lage wird übertragen. Im Wald und im Tal kann der Wind vor Ort anders stehen.</p>'}
+   <fieldset><legend>Wind kommt aus</legend>${rose('w-von',w?sektor(w.von)*45:-1,'')}</fieldset>
+   ${w?'<div class="k"><button id="w-weg" class="weg">Wind entfernen</button></div>':''}<p class="leise">Tippst du danach einen Ansitz an, zeigt ein blauer Fächer, wohin deine Witterung zieht.</p>`,
+   {zu:fertig,'w-weg'(){setzeWind(null);fertig()},async 'w-netz'(){
+     const g=daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts),c=g.length?L.latLngBounds(g).getCenter():karte.getCenter(),k=$('w-netz');k.disabled=true;k.textContent='Wird geladen …';
+     try{
+       const a=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(2)}&longitude=${c.lng.toFixed(2)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m`,{signal:AbortSignal.timeout(12000)});
+       if(!a.ok)throw 0;const d=(await a.json()).current;if(!zahl(d?.wind_direction_10m))throw 0;
+       setzeWind({von:d.wind_direction_10m,kmh:Math.round(d.wind_speed_10m),boen:Math.round(d.wind_gusts_10m),zeit:Date.now(),quelle:'vorhersage'});if(k.isConnected)fertig();
+     }catch{melde('Wind lässt sich gerade nicht laden. Du kannst ihn unten selbst einstellen.');if(k.isConnected){k.disabled=false;k.textContent='Aktuellen Wind laden'}}
+   }});
+  $('blatt').querySelectorAll('[name=w-von]').forEach(i=>i.onchange=()=>{setzeWind({von:+i.value,zeit:Date.now(),quelle:'hand'});fertig()});
+};
+if(sicht.wind&&!(zahl(sicht.wind.von)&&zahl(sicht.wind.zeit)))sicht.wind=null;
+windBild();setInterval(windBild,6e5);document.addEventListener('visibilitychange',()=>document.hidden||windBild());
 
 function ecken(typ,o,entwurf){ // Polygon zeichnen oder ändern
   start({art:'ecken',typ,id:o?.id});
@@ -340,7 +492,7 @@ karte.on('zoomend',()=>modus?.neu?.());
 document.querySelectorAll('[data-neu]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.neu,g=daten.objekte.find(o=>o.typ==='grenze');
   if(t==='grenze'&&g){const a=L.latLngBounds(daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts));waehle(g.id);zeige(a)}
-  else t==='grenze'||t==='flaeche'?ecken(t):setze(t);
+  else t==='grenze'||t==='flaeche'?ecken(t):setzeObjekt(t);
 });
 
 /* ---------- Standort, Suche, Ansicht, Menü ---------- */
@@ -379,12 +531,16 @@ $('ebenen').onclick=()=>{
   if(modus)return;
   blatt(kopf('Kartenansicht')+`<h3>Hintergrund</h3>${Object.entries(GRUND).map(([k,[n]])=>`<label class="c"><input type="radio" name="g" value="${k}"${k===grund?' checked':''}>${n}</label>`).join('')}
    ${OFFLINE?'<h3>Ohne Empfang</h3><p class="leise" id="o-text">Speichert die Karte vom Revier und 500 m drumherum auf diesem Gerät.</p><button id="o-los">Karte offline speichern</button>':''}
-   <h3>Anzeigen</h3><label class="c"><input type="checkbox" id="e-fl"${sicht.flaechen!==false?' checked':''}>Flächen</label><label class="c"><input type="checkbox" id="e-na"${sicht.namen!==false?' checked':''}>Namen</label>`,{'o-los':offlineLaden});
+   <h3>Anzeigen</h3><label class="c"><input type="checkbox" id="e-fl"${sicht.flaechen!==false?' checked':''}>Flächen</label><label class="c"><input type="checkbox" id="e-na"${sicht.namen!==false?' checked':''}>Namen</label><label class="c"><input type="checkbox" id="e-sichtung"${sicht.sichtung!==false?' checked':''}>Sichtungen</label><label class="c"><input type="checkbox" id="e-strecke"${sicht.strecke!==false?' checked':''}>Strecke</label>
+   <label class="f">Zeitraum der Ereignisse<select id="e-zr">${[['alle','Alle'],['jahr','Laufendes Jagdjahr'],['30','Letzte 30 Tage']].map(([k,t])=>`<option value="${k}"${k===(sicht.zeitraum||'alle')?' selected':''}>${t}</option>`).join('')}</select></label>`,{'o-los':offlineLaden});
   $('blatt').onchange=e=>{
     if(e.target.name==='g'){karte.removeLayer(GRUND[grund][1]);grund=sicht.grund=e.target.value;GRUND[grund][1].addTo(karte)}
     if(e.target.id==='e-fl')sicht.flaechen=e.target.checked;
+    if(e.target.id==='e-sichtung')sicht.sichtung=e.target.checked;
+    if(e.target.id==='e-strecke')sicht.strecke=e.target.checked;
+    if(e.target.id==='e-zr')sicht.zeitraum=e.target.value;
     if(e.target.id==='e-na')sicht.namen=e.target.checked;
-    if(e.target.name==='g'||/^e-/.test(e.target.id)){namen();zeichne();merkeSicht()}
+    if(e.target.name==='g'||/^e-(fl|na|sichtung|strecke|zr)$/.test(e.target.id)){namen();zeichne();merkeSicht()}
   };
 };
 /* Kacheln liegen im selben Zwischenspeicher, den sw.js ohne Empfang benutzt */
@@ -410,10 +566,12 @@ $('menue').onclick=()=>{
   const l=daten.objekte.filter(o=>o.typ!=='grenze').sort((a,b)=>a.typ.localeCompare(b.typ)||(a.name||a.art).localeCompare(b.name||b.art,'de'));
   blatt(kopf('Revier')+`<label class="f">Name des Reviers<input id="m-name" maxlength="60" value="${esc(daten.name)}"></label>
    <h3>Einträge</h3><div class="liste">${l.map(o=>`<button data-id="${esc(o.id)}">${esc(o.name||o.art)}<span>${esc(WORT[o.typ])}</span></button>`).join('')||'<p class="leise">Noch nichts eingezeichnet.</p>'}</div>
+   <h3>Sichtungen und Strecke</h3><div class="liste">${[...daten.ereignisse].sort((a,b)=>a.zeit<b.zeit?1:-1).map(e=>`<button data-e="${esc(e.id)}">${e.anzahl>1?+e.anzahl+'× ':''}${esc(e.wildart)} ${e.art==='strecke'?'erlegt':'gesehen'}<span>${esc(new Date(e.zeit).toLocaleDateString('de-DE'))}</span></button>`).join('')||'<p class="leise">Noch nichts eingetragen.</p>'}</div>
    <h3>Sicherung</h3><p class="leise">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei.</p><div class="k"><button id="aus">Sicherung speichern</button><button id="ein">Sicherung laden</button></div><input type="file" id="datei" accept=".json,application/json" hidden>`,
    {aus:exportiere,ein:()=>$('datei').click()});
   $('m-name').onchange=e=>{daten.name=e.target.value.trim()||'Mein Revier';sichere();zeichne()};
   $('blatt').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=obj(b.dataset.id);waehle(o.id);if(o.typ!=='ansitz')zeige(o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(ringPts(o)))});
+  $('blatt').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>waehleE(b.dataset.e));
   if($('datei'))$('datei').onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     try{const n=pruefe(JSON.parse(await f.text())),alt=daten;daten=n;sichere();schliesse();ueberblick();melde('Sicherung geladen.','Rückgängig',()=>{daten=alt;sichere();zeichne()})}
