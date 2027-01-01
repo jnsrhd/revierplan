@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Revierplan</title>
+<meta name="claude:search" content="Revierplan ist eine Karten-App für die Jagd. Man zeichnet Reviergrenze, Ansitzeinrichtungen, Flächen und besondere Orte auf einer bildschirmfüllenden Karte ein. Ein Tipp auf einen Ansitz zeigt Distanzringe bei 50, 100, 150 und 200 Metern. Auch: Jagdrevier-Karte, Hochsitz-Karte, Pirschbezirk.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#22301f">
+<!--PWA--><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Revierplan">
+<style>/*LEAFLET_CSS*/</style>
+<style>
+:root{color-scheme:light;--moos:#22301f;--moos2:#33452f;--papier:#fbfbf8;--ink:#1a2118;--leise:#566152;--linie:#d5dbd0;--signal:#ff6a13;--signalink:#1d0d00;--rot:#a8231a;
+--unten:env(safe-area-inset-bottom,0px);--oben:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--moos);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:8px;padding:8px 14px;background:#e8ece3;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.haupt{background:var(--signal);color:var(--signalink)}
+.weg{background:none;color:var(--rot)}
+header{background:var(--moos);color:#fff;padding:calc(6px + var(--oben)) 8px 6px 16px;display:flex;align-items:center;gap:8px}
+header h1{font-size:20px;line-height:1.15;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header div{flex:1}header p{margin:0;font-size:14px;color:#c9d5c3}
+header button{background:none;color:#fff}header button:hover{background:var(--moos2)}
+main{flex:1;position:relative;min-height:0}
+#karte{position:absolute;inset:0;background:#dfe5d8;z-index:0}
+.leaflet-container{font:inherit}
+.leaflet-control-attribution{font-size:11px}
+nav{background:var(--moos);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 6px calc(4px + var(--unten))}
+nav button{background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:14px;font-weight:600}
+nav button:hover{background:var(--moos2)}
+nav svg{width:26px;height:26px}
+.rund{position:absolute;right:12px;z-index:5;width:48px;height:48px;padding:11px;border-radius:50%;background:var(--papier);box-shadow:0 1px 5px #0006}
+#gps{top:12px}#ebenen{top:70px}#suche{top:128px}.rund.an{background:var(--signal)}
+#leiste{background:var(--moos);color:#fff;padding:10px 12px calc(10px + var(--unten))}
+#leiste p{margin:0 0 8px}#leiste .k{display:flex;gap:8px;flex-wrap:wrap}#leiste .k button{flex:1 1 auto}
+#leiste .k button:not(.haupt){background:var(--moos2);color:#fff}
+#leiste .warn{color:#ffb98c;font-weight:600}
+#blatt{position:absolute;z-index:10;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:var(--papier);border-radius:14px 14px 0 0;padding:16px;box-shadow:0 -2px 14px #0005}
+@media(min-width:760px){#blatt{left:16px;right:auto;bottom:auto;top:16px;width:360px;max-height:calc(100% - 32px);border-radius:14px}}
+#blatt h2{margin:0;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+#blatt h3{margin:16px 0 4px;font-size:16px}
+#blatt .kopf{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+#blatt .kopf button{margin:-6px -6px 0 0;background:none}
+#blatt p{margin:4px 0 10px}.leise{color:var(--leise)}
+.notiz{white-space:pre-wrap;overflow-wrap:anywhere}
+.k{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+label.f{display:block;margin-top:12px;font-weight:600}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #98a392;border-radius:8px;background:#fff;font-weight:400;min-height:44px}
+label.c{display:flex;align-items:center;gap:10px;min-height:44px}
+label.c input{width:22px;height:22px;accent-color:#3d6b35;margin:0;flex:none}
+.liste button{display:flex;width:100%;justify-content:space-between;gap:12px;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--linie);padding:10px 0}
+.liste span{font-weight:400;color:var(--leise)}
+#meldung{position:absolute;z-index:20;left:12px;top:12px;max-width:min(520px,calc(100% - 84px));background:var(--ink);color:#fff;border-radius:10px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:8px;min-height:48px}
+#meldung button{flex:none;background:none;color:#ffae7c}
+.sym{position:relative}
+.sym svg{display:block;width:34px;height:34px;filter:drop-shadow(0 1px 2px #0009)}
+.sym b,.fl b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;line-height:1.2;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 3px #000,0 0 6px #000;pointer-events:none}
+.sym b{top:35px}.fl b{top:-8px}
+.fern .sym b,.fern .fl b,.ohnenamen .sym b,.ohnenamen .fl b{display:none}
+.ring{background:var(--signal);color:var(--signalink);font-weight:700;font-size:13px;line-height:20px;border-radius:10px;text-align:center}
+.ecke{border-radius:50%;background:#fff;border:4px solid var(--signal);box-shadow:0 0 4px #000a}
+.mitte{border-radius:50%;background:var(--signal);opacity:.75;border:2px solid #fff}
+.ich{border-radius:50%;background:#1769ff;border:3px solid #fff;box-shadow:0 0 5px #0008}
+</style>
+</head>
+<body>
+<header><div><h1 id="titel">Mein Revier</h1><p id="stand"></p></div><button id="menue">Menü</button></header>
+<main>
+<div id="karte"></div>
+<button class="rund" id="gps" aria-label="Mein Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
+<button class="rund" id="ebenen" aria-label="Kartenansicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg></button>
+<button class="rund" id="suche" aria-label="Ort suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
+<section id="blatt" hidden></section>
+<div id="meldung" role="status" hidden></div>
+</main>
+<nav id="nav">
+<button data-neu="grenze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m5 6 9-3 6 8-4 9-11-2z" stroke-dasharray="4 2"/></svg>Grenze</button>
+<button data-neu="ansitz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8 12 3l7 5M7 8v5h10V8M8 13 5 21m11-8 3 8M7 17h10"/></svg>Ansitz</button>
+<button data-neu="flaeche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m4 7 8-4 8 5-2 11-12 1zM5 14l9-10M6 19 19 8"/></svg>Fläche</button>
+<button data-neu="ort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2"/></svg>Ort</button>
+</nav>
+<div id="leiste" hidden></div>
+<script>/*LEAFLET_JS*/</script>
+<script>/*VORSCHAU*/</script>
+<script>
+{
+/* ---------- Kataloge ---------- */
+const ANSITZ=['Kanzel','Ansitzleiter','Drückjagdbock','Fahrbare Kanzel','Ansitzschirm','Erdsitz','Klettersitz','Sonstiger Ansitz'];
+const ORT=['Kirrung','Salzlecke','Suhle','Wildkamera','Wildwechsel','Luderplatz','Wildfütterung','Parkplatz','Rettungspunkt','Jagdhütte','Kreuzung oder Abzweig','Sonstige Stelle'];
+const FLAECHE={
+ 'Wald':{'Buchenwald':'#a8c64a','Eichenwald':'#8a9a2e','Laubmischwald':'#7fb03f','Birke und Weichlaubholz':'#c9dc7c','Mischwald':'#4f8f46','Fichtenbestand':'#1f5b43','Kiefernwald':'#5d8d6c','Lärchenpflanzung':'#d9a441','Weißtanne':'#2c7f86','Douglasie':'#37684f'},
+ 'Waldstruktur':{'Kultur oder Anpflanzung':'#b6e08a','Dickung':'#3c5a1d','Stangenholz':'#74844a','Altholz':'#6d5a30','Naturverjüngung':'#93d06b','Kahlfläche oder Windwurf':'#c59a77','Schneise':'#eadf9a','Einstand oder Ruhezone':'#7b4b94'},
+ 'Äsung und Offenland':{'Wildacker':'#ffcf33','Wildwiese':'#8fe05a','Wiese oder Weide':'#aee38b','Brache oder Blühfläche':'#e7a6d8','Hecke oder Feldgehölz':'#57802f','Streuobstwiese':'#f08c7a'},
+ 'Felder':{'Getreide':'#f0d878','Mais':'#e8b400','Raps':'#f6f02a','Rüben':'#b8588a','Kartoffeln':'#b08c5a','Luzerne oder Klee':'#9d8be0','Sonstiges Feld':'#d8c49a'},
+ 'Wasser und Sonstiges':{'Gewässer':'#3d9be0','Moor oder Feuchtfläche':'#5f8f9c','Schilf':'#b9c98f','Eingegatterte Fläche':'#d8d8d8','Steinbruch oder Fels':'#9a9a9a','Bebauung oder Hof':'#d6604d','Sonstige Fläche':'#c8c8c8'}};
+const OFFLINE=!window.VORSCHAU&&isSecureContext&&'caches' in window&&'serviceWorker' in navigator&&location.protocol!=='file:';
+const FARBE=Object.assign({},...Object.values(FLAECHE));
+const RINGE=[50,100,150,200];
+const WORT={grenze:'Reviergrenze',ansitz:'Ansitz',flaeche:'Fläche',ort:'Ort'};
+
+/* ---------- Daten ----------
+ objekte: {id,typ,art,name,notiz,gatter,geometrie(GeoJSON),von,angelegt,geaendert}
+ ereignisse: für Sichtungen und Strecke vorgesehen, Ansitze werden per id verknüpft. */
+const V=window.VORSCHAU||null, KEY=V?V.key:'revierplan.v1', $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const neuId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const leer=()=>({format:'revierplan',version:1,name:'Mein Revier',objekte:[],ereignisse:[]});
+const zahl=x=>typeof x==='number'&&isFinite(x);
+const punktOk=p=>Array.isArray(p)&&zahl(p[0])&&zahl(p[1])&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90;
+function pruefe(d){
+  if(!d||d.format!=='revierplan'||!Array.isArray(d.objekte))throw Error('Das ist keine Revierplan-Datei.');
+  if(d.version>1)throw Error('Die Datei stammt aus einer neueren Version der App.');
+  for(const o of d.objekte){
+    const g=o&&o.geometrie, ok=o&&WORT[o.typ]&&typeof o.id==='string'&&g&&(['ansitz','ort'].includes(o.typ)?g.type==='Point'&&punktOk(g.coordinates):g.type==='Polygon'&&Array.isArray(g.coordinates?.[0])&&g.coordinates[0].length>3&&g.coordinates[0].every(punktOk));
+    if(!ok)throw Error('Die Datei enthält einen beschädigten Eintrag.');
+  }
+  return {...leer(),...d};
+}
+let daten=leer(),sicht={},speicherOk=true,kaputt=false;
+const lies=k=>{try{return localStorage.getItem(k)}catch{speicherOk=false;return null}};
+const schreib=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch{return false}};
+{const t=lies(KEY);
+ if(t)try{daten=pruefe(JSON.parse(t))}catch{kaputt=true;schreib(KEY+'.defekt',t)}
+ else if(V)daten=pruefe(V.daten);
+ try{sicht=JSON.parse(lies(KEY+'.sicht'))||{}}catch{}}
+function sichere(){
+  if(!schreib(KEY,JSON.stringify(daten)))melde('Speichern fehlgeschlagen. Bitte sofort eine Sicherung anlegen (Menü).');
+}
+const obj=id=>daten.objekte.find(o=>o.id===id);
+const ringPts=o=>o.geometrie.coordinates[0].slice(0,-1).map(([x,y])=>[y,x]);
+const polygon=p=>({type:'Polygon',coordinates:[[...p,p[0]].map(([a,b])=>[+b.toFixed(7),+a.toFixed(7)])]});
+const punkt=l=>({type:'Point',coordinates:[+l.lng.toFixed(7),+l.lat.toFixed(7)]});
+
+/* ---------- Geometrie ---------- */
+function hektar(p){ // Kugelfläche
+  const r=Math.PI/180;let s=0;
+  p.forEach((a,i)=>{const b=p[(i+1)%p.length];s+=(b[1]-a[1])*r*(2+Math.sin(a[0]*r)+Math.sin(b[0]*r))});
+  return Math.abs(s*6371008.8**2/2)/1e4;
+}
+const ha=h=>h.toLocaleString('de-DE',{maximumFractionDigits:h<10?2:h<100?1:0})+' ha';
+function kreuzt(p){
+  const s=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])),n=p.length;
+  for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){
+    if(i===0&&j===n-1)continue;
+    const a=p[i],b=p[i+1],c=p[j],d=p[(j+1)%n];
+    if(s(a,b,c)!==s(a,b,d)&&s(c,d,a)!==s(c,d,b))return true;
+  }
+  return false;
+}
+
+/* ---------- Karte ---------- */
+const karte=L.map('karte',{zoomControl:false,attributionControl:true,maxZoom:20,zoomSnap:.5,tap:false});
+karte.attributionControl.setPrefix(false);
+L.control.scale({imperial:false,position:'bottomleft'}).addTo(karte);
+if(matchMedia('(pointer:fine)').matches)L.control.zoom({position:'bottomright',zoomInTitle:'Vergrößern',zoomOutTitle:'Verkleinern'}).addTo(karte);
+const GRUND=V?{gelaende:['Karte',L.imageOverlay(V.bild,V.rahmen,{attribution:V.quelle})]}:{
+ luft:['Luftbild',L.tileLayer.wms('https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest',{layers:'lsa_lvermgeo_dop20_2',format:'image/jpeg',version:'1.3.0',minZoom:11,maxZoom:20,attribution:'© GeoBasis-DE / LVermGeo ST, dl-de/by-2-0'})],
+ karte:['Karte',L.tileLayer('https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png',{maxNativeZoom:18,maxZoom:20,crossOrigin:true,attribution:'© basemap.de / BKG, CC BY 4.0'})]};
+let grund=GRUND[sicht.grund]?sicht.grund:V?'gelaende':'karte';
+GRUND[grund][1].addTo(karte);
+let bildHinweis=false; // nur einmal je Start, und nie über eine andere Meldung
+if(!V)for(const [,l] of Object.values(GRUND)){let f=0;l.on('loading',()=>f=0).on('tileerror',()=>{if(++f>2&&!bildHinweis&&$('meldung').hidden){bildHinweis=true;melde('Kartenbilder laden nicht. Deine Einträge bleiben trotzdem nutzbar.')}})}
+for(const [n,z] of [['flaechen',401],['grenzen',402],['ringe',403]])karte.createPane(n).style.zIndex=z;
+const gObj=L.layerGroup().addTo(karte),gRing=L.layerGroup().addTo(karte),gZeich=L.layerGroup().addTo(karte);
+const SYM={
+ ansitz:'<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#ff6a13" stroke="#fff" stroke-width="2"/><path d="M9 14l8-6 8 6M11 14v5h12v-5M12 19l-3 8M22 19l3 8M11 23h12" fill="none" stroke="#1d0d00" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+ ort:'<svg viewBox="0 0 34 34"><path d="M17 32s10-10 10-18a10 10 0 1 0-20 0c0 8 10 18 10 18z" fill="#22301f" stroke="#fff" stroke-width="2"/><circle cx="17" cy="14" r="4" fill="#fff"/></svg>'};
+const icon=(typ,name)=>L.divIcon({className:'',html:`<div class="sym">${SYM[typ]}<b>${esc(name)}</b></div>`,iconSize:[34,34],iconAnchor:typ==='ort'?[17,32]:[17,17]});
+let modus=null,gewaehlt=null;
+
+function zeichne(){
+  gObj.clearLayers();
+  const aus=modus?.id, klick=o=>e=>{if(modus)return;L.DomEvent.stopPropagation(e);waehle(o.id)};
+  for(const o of daten.objekte){
+    if(o.id===aus)continue;
+    if(o.typ==='ansitz'||o.typ==='ort'){
+      const [x,y]=o.geometrie.coordinates;
+      L.marker([y,x],{icon:icon(o.typ,o.name||o.art),bubblingMouseEvents:true,alt:o.name||o.art,title:o.name||o.art,zIndexOffset:o.typ==='ansitz'?500:0}).on('click',klick(o)).addTo(gObj);
+    }else if(o.typ==='grenze'){
+      const p=ringPts(o);p.push(p[0]);
+      L.polyline(p,{pane:'grenzen',color:'#fff',weight:6,opacity:.8,interactive:false}).addTo(gObj);
+      L.polyline(p,{pane:'grenzen',color:'#c81e1e',weight:3,dashArray:'12 6',interactive:false}).addTo(gObj);
+      L.polyline(p,{pane:'grenzen',weight:24,opacity:0}).on('click',klick(o)).addTo(gObj);
+    }else if(sicht.flaechen!==false){
+      const gat=o.gatter||o.art==='Eingegatterte Fläche',an=o.id===gewaehlt;
+      const l=L.polygon(ringPts(o),{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?4:gat?3:2,dashArray:gat?'2 6':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:.38}).on('click',klick(o)).addTo(gObj);
+      L.marker(l.getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name||o.art)}</b>`,iconSize:[0,0]})}).addTo(gObj);
+    }
+  }
+  $('titel').textContent=daten.name;
+  const gr=daten.objekte.filter(o=>o.typ==='grenze'),n=daten.objekte.filter(o=>o.typ==='ansitz').length;
+  $('stand').textContent=(gr.length?ha(gr.reduce((s,o)=>s+hektar(ringPts(o)),0)):'Noch keine Grenze')+`, ${n} ${n===1?'Ansitz':'Ansitze'}`;
+}
+function ringe(l){
+  gRing.clearLayers();if(!l)return;
+  for(const r of RINGE){
+    L.circle(l,{pane:'ringe',radius:r,color:'#1d0d00',weight:5,opacity:.55,fill:false,interactive:false}).addTo(gRing);
+    L.circle(l,{pane:'ringe',radius:r,color:'#ff6a13',weight:2.5,fill:false,interactive:false}).addTo(gRing);
+    const b=L.latLng(l).toBounds(2*r);
+    L.marker([b.getNorth(),L.latLng(l).lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'ring',html:r+' m',iconSize:[50,20]})}).addTo(gRing);
+  }
+}
+/* Ziel in den Teil der Karte holen, den das Blatt nicht verdeckt */
+function zeige(bounds){
+  const b=$('blatt'),breit=innerWidth>=760;
+  karte.fitBounds(bounds,{maxZoom:18,paddingTopLeft:[breit?390:12,24],paddingBottomRight:[breit?70:64,!breit&&!b.hidden?b.offsetHeight+12:12]});
+}
+const labels=()=>karte.getContainer().classList.toggle('fern',karte.getZoom()<14.5);
+karte.on('zoomend',labels);
+karte.on('moveend',()=>{const c=karte.getCenter();sicht.mitte=[c.lat,c.lng,karte.getZoom()];merkeSicht()});
+const merkeSicht=()=>schreib(KEY+'.sicht',JSON.stringify(sicht));
+
+/* ---------- Blatt und Meldung ---------- */
+let uhr;
+function melde(t,knopf,fn){
+  clearTimeout(uhr);const m=$('meldung');m.textContent='';const s=document.createElement('span');s.textContent=t;m.append(s);
+  const b=document.createElement('button');b.textContent=knopf||'OK';b.onclick=()=>{m.hidden=true;fn&&fn()};m.append(b);
+  m.hidden=false;uhr=setTimeout(()=>m.hidden=true,knopf?9000:6000);
+}
+function blatt(html,ev={}){
+  const b=$('blatt');b.innerHTML=html;b.hidden=false;b.scrollTop=0;
+  for(const k in ev){const e=b.querySelector('#'+k);if(e)e.onclick=ev[k]}
+  const z=b.querySelector('#zu');if(z&&!ev.zu)z.onclick=schliesse;
+}
+function schliesse(){$('blatt').hidden=true;gewaehlt=null;ringe(null);zeichne()}
+const kopf=t=>`<div class="kopf"><h2>${esc(t)}</h2><button id="zu">Schließen</button></div>`;
+function waehle(id){
+  const o=obj(id);if(!o)return schliesse();
+  gewaehlt=id;ringe(null);zeichne();
+  const pkt=o.geometrie.type==='Point',name=o.name||o.art||WORT[o.typ];
+  const info=[o.typ==='grenze'||o.art===name?'':o.art,pkt?'':ha(hektar(ringPts(o))),o.gatter?'eingegattert':''].filter(Boolean).join(', ');
+  blatt(kopf(name)+`<p class="leise">${esc(info)}</p>${o.notiz?`<p class="notiz">${esc(o.notiz)}</p>`:''}
+   <div class="k"><button id="aendern">Bearbeiten</button><button id="form">${pkt?'Verschieben':'Form ändern'}</button>${o.typ==='grenze'?'<button id="teil">Weitere Teilfläche</button>':''}<button id="loesch" class="weg">Löschen</button></div>`,{
+   aendern:()=>formular(o.typ,o.geometrie,o),
+   form:()=>pkt?setze(o.typ,o):ecken(o.typ,o),
+   teil:()=>ecken('grenze'),
+   loesch(){const i=daten.objekte.indexOf(o);daten.objekte.splice(i,1);sichere();schliesse();melde(`„${name}“ gelöscht.`,'Rückgängig',()=>{daten.objekte.splice(i,0,o);sichere();zeichne()})}});
+  if(o.typ==='ansitz'){const [x,y]=o.geometrie.coordinates,l=L.latLng(y,x);ringe(l);zeige(l.toBounds(430))}
+}
+function formular(typ,geo,o){
+  const a=o?.art,opt=x=>`<option${x===a?' selected':''}>${esc(x)}</option>`;
+  const arten=typ==='ansitz'?ANSITZ.map(opt).join(''):typ==='ort'?ORT.map(opt).join(''):typ==='flaeche'?Object.entries(FLAECHE).map(([g,l])=>`<optgroup label="${g}">${Object.keys(l).map(opt).join('')}</optgroup>`).join(''):'';
+  const beisp={ansitz:'z. B. Eichenkanzel',ort:'z. B. Alte Suhle',flaeche:'z. B. Hinterer Schlag',grenze:'z. B. Nordteil'}[typ];
+  blatt(`<form id="fo"><h2>${o?'Bearbeiten':typ==='grenze'?'Grenze speichern':{ansitz:'Neuer Ansitz',flaeche:'Neue Fläche',ort:'Neuer Ort'}[typ]}</h2>
+   ${typ==='grenze'&&!o?`<label class="f">Name des Reviers<input id="f-revier" maxlength="60" value="${esc(daten.name)}"></label>`:''}
+   ${arten?`<label class="f">Art<select id="f-art">${arten}</select></label>`:''}
+   ${typ==='grenze'&&!o?'':`<label class="f">Name oder Spitzname<input id="f-name" maxlength="60" autocomplete="off" placeholder="${beisp}" value="${esc(o?.name)}"></label>`}
+   ${typ==='flaeche'?`<label class="c"><input type="checkbox" id="f-gatter"${o?.gatter?' checked':''}>Fläche ist eingegattert</label>`:''}
+   <label class="f">Notiz<textarea id="f-notiz" rows="2" maxlength="2000">${esc(o?.notiz)}</textarea></label>
+   <div class="k"><button class="haupt" type="submit">Speichern</button><button type="button" id="ab">Abbrechen</button></div></form>`,
+   {ab(){ende();o?waehle(o.id):schliesse()}});
+  $('fo').onsubmit=e=>{
+    e.preventDefault();const w=i=>$(i)?.value.trim()??'',jetzt=new Date().toISOString();
+    const n={...(o||{id:neuId(),typ,von:'ich',angelegt:jetzt}),geometrie:geo,name:w('f-name'),notiz:w('f-notiz'),geaendert:jetzt};
+    if(arten)n.art=$('f-art').value;if(typ==='flaeche')n.gatter=$('f-gatter').checked;
+    if($('f-revier'))daten.name=w('f-revier')||'Mein Revier';
+    o?daten.objekte[daten.objekte.findIndex(x=>x.id===o.id)]=n:daten.objekte.push(n);
+    sichere();ende();
+    if(typ==='ansitz')waehle(n.id);else{schliesse();melde(`${n.name||n.art||WORT[typ]} gespeichert.`)}
+  };
+}
+
+/* ---------- Einzeichnen ---------- */
+function start(m){
+  $('blatt').hidden=true;$('meldung').hidden=true;gewaehlt=null;ringe(null);modus=m;
+  $('nav').hidden=true;$('leiste').hidden=false;karte.doubleClickZoom.disable();zeichne();
+  setTimeout(()=>karte.invalidateSize({pan:false}));
+}
+function ende(){
+  modus=null;gZeich.clearLayers();schreib(KEY+'.entwurf',null);
+  $('nav').hidden=false;$('leiste').hidden=true;karte.doubleClickZoom.enable();zeichne();
+  setTimeout(()=>karte.invalidateSize({pan:false}));
+}
+/* Bedienleiste ausblenden, solange das Formular offen ist. Entwurf bleibt erhalten. */
+function leiste(html,ev){const l=$('leiste');l.innerHTML=html;for(const k in ev)if($(k))$(k).onclick=ev[k]}
+
+function setze(typ,o){ // Punkt setzen oder verschieben
+  start({art:'punkt',typ,id:o?.id});
+  let mk=null;
+  const fertig=()=>{const g=punkt(mk.getLatLng());
+    if(o){o.geometrie=g;o.geaendert=new Date().toISOString();sichere();ende();waehle(o.id)}
+    else{$('leiste').hidden=true;formular(typ,g)}};
+  const text=()=>leiste(`<p>${mk?'Ziehe das Symbol, bis es genau sitzt.':`Tippe auf die Stelle, an der ${typ==='ansitz'?'der Ansitz steht':'der Ort liegt'}.`}</p>
+   <div class="k"><button id="l-ab">Abbrechen</button>${V?'':'<button id="l-hier">Mein Standort</button>'}<button id="l-ok" class="haupt"${mk?'':' disabled'}>${o?'Speichern':'Weiter'}</button></div>`,
+   {'l-ab'(){ende();if(o)waehle(o.id)},'l-ok':fertig,'l-hier':()=>orte(p=>{if(modus?.auf){modus.auf(p);karte.setView(p,Math.max(karte.getZoom(),17))}})});
+  modus.auf=l=>{
+    if(mk)mk.setLatLng(l);else{mk=L.marker(l,{icon:icon(typ,o?.name),draggable:true,autoPan:true}).on('drag',()=>typ==='ansitz'&&ringe(mk.getLatLng())).addTo(gZeich);text()}
+    if(typ==='ansitz')ringe(l);
+  };
+  text();
+  if(o){const [x,y]=o.geometrie.coordinates;modus.auf(L.latLng(y,x))}
+}
+
+function ecken(typ,o,entwurf){ // Polygon zeichnen oder ändern
+  start({art:'ecken',typ,id:o?.id});
+  let p=entwurf||(o?ringPts(o):[]),zu=!!o;const verlauf=[];
+  const merke=()=>{verlauf.push(p.map(q=>[...q]));if(verlauf.length>200)verlauf.shift()};
+  const linie=L.polygon([],{color:'#ff6a13',weight:3,fillOpacity:.18,interactive:false});
+  const mal=()=>linie.setLatLngs(p);
+  const punktIcon=(k,s)=>L.divIcon({className:'',html:`<div class="${k}" style="width:${s}px;height:${s}px;margin:${(36-s)/2}px"></div>`,iconSize:[36,36]});
+  function neu(){
+    gZeich.clearLayers();mal();linie.addTo(gZeich);
+    p.forEach((q,i)=>{
+      let vor;
+      L.marker(q,{icon:punktIcon('ecke',20),draggable:true,autoPan:true,zIndexOffset:900,title:zu?'Ziehen, oder antippen zum Entfernen':'Ziehen zum Verschieben'})
+       .on('dragstart',()=>{vor=p.map(x=>[...x])}).on('drag',e=>{const l=e.target.getLatLng();p[i]=[l.lat,l.lng];mal()})
+       .on('dragend',()=>{verlauf.push(vor);neu()})
+       .on('click',()=>{if(!zu&&i===0&&p.length>2)return fertig();if(zu){if(p.length>3){merke();p.splice(i,1);neu()}else melde('Mindestens drei Ecken müssen bleiben.')}}).addTo(gZeich);
+      if(p.length>1&&(i<p.length-1||p.length>2)){ // Griff in der Seitenmitte fügt eine Ecke ein
+        const r=p[(i+1)%p.length],a=karte.latLngToLayerPoint(q),b=karte.latLngToLayerPoint(r);
+        if(a.distanceTo(b)<56)return;
+        let v2;const ein=l=>p.splice(i+1,0,[l.lat,l.lng]);
+        L.marker([(q[0]+r[0])/2,(q[1]+r[1])/2],{icon:punktIcon('mitte',14),draggable:true,title:'Ziehen fügt eine Ecke ein'})
+         .on('dragstart',e=>{v2=p.map(x=>[...x]);ein(e.target.getLatLng())}).on('drag',e=>{const l=e.target.getLatLng();p[i+1]=[l.lat,l.lng];mal()})
+         .on('dragend',()=>{verlauf.push(v2);neu()}).addTo(gZeich);
+      }
+    });
+    if(!schreib(KEY+'.entwurf',p.length?JSON.stringify({typ,id:o?.id,p}):null))speicherOk=false;
+    const x=p.length>3&&kreuzt(p);
+    leiste(`<p>${p.length>2?`<b>${ha(hektar(p))}</b>. `:''}${x?'<span class="warn">Die Linien kreuzen sich. Bitte eine Ecke verschieben.</span>':zu?'Ecken ziehen. Kleine Punkte fügen Ecken ein, Antippen entfernt eine Ecke.':p.length<3?`Tippe die Ecken ${typ==='grenze'?'der Reviergrenze':'der Fläche'} der Reihe nach an.`:'Weitere Ecken antippen oder fertigstellen.'}</p>
+     <div class="k"><button id="l-ab">Abbrechen</button><button id="l-zur"${verlauf.length||!zu&&p.length?'':' disabled'}>Zurück</button><button id="l-ok" class="haupt"${p.length<3||x?' disabled':''}>Fertig</button></div>`,
+     {'l-ab':()=>{const q=p,war=p.length>2;ende();if(o)waehle(o.id);else if(war)melde('Zeichnung verworfen.','Weiterzeichnen',()=>ecken(typ,null,q))},'l-zur'(){p=verlauf.pop()||p.slice(0,-1);neu()},'l-ok':fertig});
+  }
+  function fertig(){
+    if(p.length>3&&kreuzt(p))return;
+    const g=polygon(p);
+    if(o){o.geometrie=g;o.geaendert=new Date().toISOString();sichere();ende();waehle(o.id)}
+    else{modus.auf=null;modus.neu=null;gZeich.eachLayer(l=>{if(l!==linie)gZeich.removeLayer(l)});$('leiste').hidden=true;formular(typ,g)}
+  }
+  modus.auf=l=>{if(!zu){merke();p.push([l.lat,l.lng]);neu()}};
+  modus.neu=neu;neu();
+}
+karte.on('click',e=>{if(modus)modus.auf?.(e.latlng);else if(!$('blatt').hidden)schliesse()});
+karte.on('zoomend',()=>modus?.neu?.());
+document.querySelectorAll('[data-neu]').forEach(b=>b.onclick=()=>{
+  const t=b.dataset.neu,g=daten.objekte.find(o=>o.typ==='grenze');
+  if(t==='grenze'&&g){const a=L.latLngBounds(daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts));waehle(g.id);zeige(a)}
+  else t==='grenze'||t==='flaeche'?ecken(t):setze(t);
+});
+
+/* ---------- Standort, Suche, Ansicht, Menü ---------- */
+function orte(fn){
+  if(!navigator.geolocation)return melde('Dieses Gerät gibt keinen Standort frei.');
+  melde('Standort wird gesucht …');
+  navigator.geolocation.getCurrentPosition(p=>{fn(L.latLng(p.coords.latitude,p.coords.longitude));melde(`Standort auf etwa ${Math.round(p.coords.accuracy)} m genau.`)},
+   e=>melde(e.code===1?'Standort ist für diese Seite gesperrt. Bitte im Browser erlauben.':'Kein Standort gefunden. Unter freiem Himmel klappt es meist besser.'),{enableHighAccuracy:true,timeout:20000});
+}
+let wache=null,ich=null;
+$('gps').onclick=()=>{
+  const aus=()=>{navigator.geolocation.clearWatch(wache);wache=null;ich?.remove();ich=null;$('gps').classList.remove('an')};
+  if(wache!==null)return aus();
+  if(!navigator.geolocation)return melde('Dieses Gerät gibt keinen Standort frei.');
+  $('gps').classList.add('an');
+  wache=navigator.geolocation.watchPosition(p=>{
+    const l=[p.coords.latitude,p.coords.longitude];
+    if(!ich){ich=L.layerGroup([L.circle(l,{radius:p.coords.accuracy,weight:1,color:'#1769ff',fillOpacity:.12,interactive:false}),L.marker(l,{interactive:false,icon:L.divIcon({className:'ich',iconSize:[20,20]})})]).addTo(karte);karte.setView(l,Math.max(karte.getZoom(),16))}
+    else{const [k,m]=ich.getLayers();k.setLatLng(l).setRadius(p.coords.accuracy);m.setLatLng(l)}
+  },e=>{if(e.code===1||!ich){aus();melde(e.code===1?'Standort ist für diese Seite gesperrt. Bitte im Browser erlauben.':'Kein Standort gefunden.')}},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+};
+$('suche').onclick=()=>{
+  if(modus)return;
+  blatt(kopf('Ort suchen')+`<form id="su"><label class="f">Dorf, Straße oder Gemarkung<input id="s-text" type="search" maxlength="100"></label><div class="k"><button class="haupt">Suchen</button></div></form><div class="liste" id="treffer"></div><p class="leise">Gesucht wird bei OpenStreetMap.</p>`);
+  $('s-text').focus();
+  $('su').onsubmit=async e=>{
+    e.preventDefault();const q=$('s-text').value.trim(),t=$('treffer');if(!q)return;t.textContent='Suche läuft …';
+    try{
+      const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=de&viewbox=10.5,53.1,13.3,50.9&accept-language=de&q='+encodeURIComponent(q));
+      if(!r.ok)throw 0;const a=await r.json();if(!t.isConnected)return;t.textContent=a.length?'':'Nichts gefunden.';
+      for(const x of a){const b=document.createElement('button');b.type='button';b.textContent=x.display_name;b.onclick=()=>{schliesse();karte.setView([+x.lat,+x.lon],15)};t.append(b)}
+    }catch{t.textContent='Die Suche ist gerade nicht erreichbar. Du kannst die Karte auch von Hand verschieben.'}
+  };
+};
+$('ebenen').onclick=()=>{
+  if(modus)return;
+  blatt(kopf('Kartenansicht')+`<h3>Hintergrund</h3>${Object.entries(GRUND).map(([k,[n]])=>`<label class="c"><input type="radio" name="g" value="${k}"${k===grund?' checked':''}>${n}</label>`).join('')}
+   ${OFFLINE?'<h3>Ohne Empfang</h3><p class="leise" id="o-text">Speichert die Karte vom Revier und 500 m drumherum auf diesem Gerät.</p><button id="o-los">Karte offline speichern</button>':''}
+   <h3>Anzeigen</h3><label class="c"><input type="checkbox" id="e-fl"${sicht.flaechen!==false?' checked':''}>Flächen</label><label class="c"><input type="checkbox" id="e-na"${sicht.namen!==false?' checked':''}>Namen</label>`,{'o-los':offlineLaden});
+  $('blatt').onchange=e=>{
+    if(e.target.name==='g'){karte.removeLayer(GRUND[grund][1]);grund=sicht.grund=e.target.value;GRUND[grund][1].addTo(karte)}
+    if(e.target.id==='e-fl')sicht.flaechen=e.target.checked;
+    if(e.target.id==='e-na')sicht.namen=e.target.checked;
+    if(e.target.name==='g'||/^e-/.test(e.target.id)){namen();zeichne();merkeSicht()}
+  };
+};
+/* Kacheln liegen im selben Zwischenspeicher, den sw.js ohne Empfang benutzt */
+async function offlineLaden(){
+  const g=daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts);
+  if(!g.length)return melde('Zeichne zuerst die Reviergrenze ein.');
+  const b=L.latLngBounds(g),sw=b.getSouthWest().toBounds(1000).getSouthWest(),ne=b.getNorthEast().toBounds(1000).getNorthEast(),k=GRUND.karte[1],u=[];
+  for(let z=12;z<=18;z++){
+    const a=karte.project([ne.lat,sw.lng],z).divideBy(256).floor(),e=karte.project([sw.lat,ne.lng],z).divideBy(256).floor();
+    for(let x=a.x;x<=e.x;x++)for(let y=a.y;y<=e.y;y++)u.push(L.Util.template(k._url,{x,y,z}));
+  }
+  if(u.length>6000)return melde('Das Revier ist zu groß, um es am Stück zu speichern.');
+  const c=await caches.open('kacheln'),t=$('o-text'),n=u.length;let i=0,fehl=0,fertig=0;$('o-los').disabled=true;
+  const arbeit=async()=>{while(i<n){const x=u[i++];try{if(!await c.match(x)){const r=await fetch(x);if(!r.ok)throw 0;await c.put(x,r)}}catch{fehl++}
+    fertig++;if(fertig%10===0||fertig===n)t.textContent=`${fertig} von ${n} Kartenteilen geprüft.`}};
+  await Promise.all(Array.from({length:6},arbeit));
+  if($('o-los'))$('o-los').disabled=false;
+  melde(fehl?`${fehl} von ${n} Kartenteilen fehlen noch. Bitte mit gutem Empfang erneut starten.`:'Die Karte vom Revier ist jetzt offline verfügbar.');
+}
+const namen=()=>karte.getContainer().classList.toggle('ohnenamen',sicht.namen===false);
+$('menue').onclick=()=>{
+  if(modus)return melde('Bitte erst die Zeichnung fertigstellen oder abbrechen.');
+  const l=daten.objekte.filter(o=>o.typ!=='grenze').sort((a,b)=>a.typ.localeCompare(b.typ)||(a.name||a.art).localeCompare(b.name||b.art,'de'));
+  blatt(kopf('Revier')+`<label class="f">Name des Reviers<input id="m-name" maxlength="60" value="${esc(daten.name)}"></label>
+   <h3>Einträge</h3><div class="liste">${l.map(o=>`<button data-id="${esc(o.id)}">${esc(o.name||o.art)}<span>${esc(WORT[o.typ])}</span></button>`).join('')||'<p class="leise">Noch nichts eingezeichnet.</p>'}</div>
+   <h3>Sicherung</h3><p class="leise">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei.</p><div class="k"><button id="aus">Sicherung speichern</button><button id="ein">Sicherung laden</button></div><input type="file" id="datei" accept=".json,application/json" hidden>`,
+   {aus:exportiere,ein:()=>$('datei').click()});
+  $('m-name').onchange=e=>{daten.name=e.target.value.trim()||'Mein Revier';sichere();zeichne()};
+  $('blatt').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=obj(b.dataset.id);waehle(o.id);if(o.typ!=='ansitz')zeige(o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(ringPts(o)))});
+  if($('datei'))$('datei').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{const n=pruefe(JSON.parse(await f.text())),alt=daten;daten=n;sichere();schliesse();ueberblick();melde('Sicherung geladen.','Rückgängig',()=>{daten=alt;sichere();zeichne()})}
+    catch(x){melde(x instanceof SyntaxError?'Das ist keine Revierplan-Datei.':x.message)}
+  };
+};
+async function exportiere(){
+  const d=new Date(),tag=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  if(V){ // Testseite in Claude: Dateien gehen nur über deren Speicherfunktion
+    const dl=await window.claude?.use?.('downloads').catch(()=>null);
+    if(!dl)return melde('Hier lässt sich gerade keine Datei speichern.');
+    try{await dl.save({filename:`revierplan-${tag}.json`,data:JSON.stringify(daten,null,1)})}catch{melde('Die Sicherung wurde nicht gespeichert.')}
+    return;
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(daten,null,1)],{type:'application/json'}));a.download=`revierplan-${tag}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+function ueberblick(){
+  const p=daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts);
+  if(p.length)zeige(L.latLngBounds(p));else if(sicht.mitte)karte.setView(sicht.mitte.slice(0,2),sicht.mitte[2]);else karte.setView([51.95,11.7],8);
+}
+if(V){for(const i of ['gps','suche'])$(i).hidden=true;$('ebenen').style.top='12px';karte.setMaxBounds(L.latLngBounds(V.rahmen));karte.setMinZoom(13.5)}
+if(Array.isArray(sicht.mitte)&&sicht.mitte.every(zahl)&&sicht.mitte.length===3)karte.setView(sicht.mitte.slice(0,2),sicht.mitte[2]);else ueberblick();
+labels();namen();zeichne();
+{let e=null;try{e=JSON.parse(lies(KEY+'.entwurf'))}catch{}
+ if(e&&Array.isArray(e.p)&&e.p.length&&e.p.every(q=>punktOk([q[1],q[0]]))){const o=e.id&&obj(e.id);if(o||!e.id){ecken(e.typ,o,e.p);melde('Deine angefangene Zeichnung ist noch da.')}}
+ else if(kaputt)melde('Die gespeicherten Daten waren nicht lesbar. Bitte lade deine letzte Sicherung.');
+ else if(!speicherOk)melde('Dieser Browser speichert nichts. Bitte nutze kein privates Fenster.');
+ else if(!daten.objekte.length)blatt(kopf('Leg dein Revier an')+`<p>Such zuerst die Gegend, dann tippst du die Ecken der Reviergrenze auf der Karte an. Danach kommen die Ansitze.</p><div class="k"><button id="w1" class="haupt">Gegend suchen</button><button id="w2">Grenze einzeichnen</button></div>`,{w1:()=>$('suche').click(),w2:()=>ecken('grenze')});}
+if(OFFLINE)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!V)navigator.storage?.persist?.().catch(()=>{});
+}
+</script>
+</body>
+</html>
