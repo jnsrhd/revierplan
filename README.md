@@ -6,4 +6,4 @@ Karten-App für das eigene Jagdrevier: Reviergrenze, Ansitze mit Distanzringen (
 - `sw.js` hält App und Karte ohne Empfang verfügbar.
 - Revierdaten liegen nur im Browser des Nutzers. **Keine Sicherungsdateien (`revierplan-*.json`) einchecken.**
 
-Kartendaten und Wege: © basemap.de / BKG (CC BY 4.0). Höhen: [Mapterhorn und Datengeber](https://mapterhorn.com/attribution). Wind: Open-Meteo (CC BY 4.0). Luftbild: Esri, Vantor, Earthstar Geographics, GIS User Community, dazu © GeoBasis-DE / LVermGeo ST (dl-de/by-2-0). Ortssuche: OpenStreetMap Nominatim. Kartenbibliothek: Leaflet 1.9.4 (BSD-2-Clause).
+Kartendaten und Wege: © basemap.de / BKG (CC BY 4.0). Höhen: [Mapterhorn und Datengeber](https://mapterhorn.com/attribution). Wind: Open-Meteo (CC BY 4.0). Luftbild: Esri, Vantor, Earthstar Geographics, GIS User Community, auf Wunsch Google (Maps JavaScript API mit eigenem Schlüssel, der nur im Browser liegt), dazu © GeoBasis-DE / LVermGeo ST (dl-de/by-2-0). Ortssuche: OpenStreetMap Nominatim. Kartenbibliothek: Leaflet 1.9.4 (BSD-2-Clause).

@@ -32,6 +32,8 @@ header button{width:44px;height:44px;display:grid;place-items:center}header svg{
 main{position:absolute;inset:0}
 #karte{position:absolute;inset:0;background:#e5e5ea;z-index:0;font:inherit}
 .leaflet-top{top:var(--kopf)}.leaflet-bottom{bottom:var(--fuss)}
+#google{position:absolute;left:0;right:0;top:0;bottom:var(--fuss);z-index:0;pointer-events:none}#google a{pointer-events:auto}
+.google{--gab:26px}.google .leaflet-bottom{bottom:calc(var(--fuss) + var(--gab))}
 .leaflet-container .leaflet-control-attribution{font-size:10px;line-height:1.3;padding:1px 6px;color:#444;background:#ffffffa6}
 .leaflet-control-scale-line{border:1px solid #333;border-top:0;background:none;font-size:10px;color:#222;text-shadow:0 0 2px #fff,0 0 2px #fff}
 nav{bottom:0;height:var(--fuss);padding:0 4px var(--unten);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:.5px solid var(--linie)}
@@ -232,8 +234,52 @@ const GRUND=V?{gelaende:['Karte',L.imageOverlay(V.bild,V.rahmen,{attribution:V.q
 const DOP='https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest',DOPP={layers:'lsa_lvermgeo_dop20_2',format:'image/jpeg',version:'1.3.0'};
 if(!V){let geprueft=false;const luft=GRUND.luft[1];
  luft.on('add',()=>{if(geprueft)return;geprueft=true;const i=new Image();
-  i.onload=()=>{if(i.naturalWidth===64)luft.addLayer(L.tileLayer.wms(DOP,{...DOPP,tileSize:512,zIndex:2,minZoom:13,maxZoom:20,bounds:[[50.9,10.5],[53.1,13.2]],attribution:'© GeoBasis-DE / LVermGeo ST, dl-de/by-2-0'}))};
+  i.onload=()=>{if(i.naturalWidth===64)luft.addLayer(L.tileLayer.wms(DOP,{...DOPP,tileSize:512,zIndex:2,minZoom:13,maxZoom:20,bounds:[[50.9,10.5],[53.1,13.2]],attribution:'© GeoBasis-DE / LVermGeo ST, dl-de/by-2-0'}));googleZeigen()};
   i.src=DOP+'?service=WMS&request=GetMap&styles=&crs=EPSG:3857&width=64&height=64&bbox=1295000,6790000,1295200,6790200&layers='+DOPP.layers+'&format='+DOPP.format+'&version='+DOPP.version})}
+/* Google nur über die offizielle Maps JavaScript API. Der Schlüssel liegt auf dem Gerät, nie im Code oder in einer Sicherung.
+   Nachzeichnen auf Google-Bildern ist untersagt: Beim Einzeichnen zeigt die Karte deshalb das freie Luftbild. */
+const Google=L.Layer.extend({
+ onAdd(k){const c=k.getContainer();
+  if(!this.d){this.d=document.createElement('div');this.d.id='google';c.prepend(this.d);
+   this.g=new google.maps.Map(this.d,{center:{lat:51.9,lng:11.7},zoom:8,mapTypeId:'satellite',tilt:0,disableDefaultUI:true,gestureHandling:'none',keyboardShortcuts:false,clickableIcons:false,isFractionalZoomEnabled:true})}
+  else c.prepend(this.d);
+  c.classList.add('google');k.on('move zoom viewreset resize',this.lage,this).on('zoomanim',this.ziel,this);this.lage()},
+ onRemove(k){this.d.remove();k.getContainer().classList.remove('google');k.off('move zoom viewreset resize',this.lage,this).off('zoomanim',this.ziel,this)},
+ setze(m,z){const k=this._map,v=this.d.clientHeight/2-k.getSize().y/2,p=k.unproject(k.project(m,z).add([0,v]),z);this.g.moveCamera({center:{lat:p.lat,lng:p.lng},zoom:z})},
+ lage(){if(this._map?._loaded)this.setze(this._map.getCenter(),this._map.getZoom())},
+ ziel(e){this.setze(e.center,e.zoom)}});
+let gEbene=null,gStand=''; // '', 'laedt', 'an', 'fehler'
+const gKey=()=>lies(KEY+'.google');
+function googleZeigen(){
+  if(V)return;const luft=GRUND.luft[1],an=gEbene&&gStand==='an'&&gKey()&&!modus;
+  if(an){luft.eachLayer(l=>{if(l!==gEbene&&karte.hasLayer(l))karte.removeLayer(l)});if(karte.hasLayer(luft)&&!karte.hasLayer(gEbene))gEbene.addTo(karte)}
+  else{if(gEbene&&karte.hasLayer(gEbene))karte.removeLayer(gEbene);if(karte.hasLayer(luft))luft.eachLayer(l=>{if(!karte.hasLayer(l))karte.addLayer(l)})}
+  if(!karte.hasLayer(luft)&&gEbene&&karte.hasLayer(gEbene))karte.removeLayer(gEbene);
+  if(karte.hasLayer(luft)&&gKey()&&!gStand)googleLaden();
+}
+function googleFehler(t){gStand='fehler';googleZeigen();melde(t)}
+function googleLaden(){
+  gStand='laedt';
+  window.gm_authFailure=()=>googleFehler('Google lehnt den Schlüssel ab. Du siehst wieder das bisherige Luftbild.');
+  window.googleBereit=()=>{if(gStand!=='laedt')return;gStand='an';gEbene=new Google();googleZeigen()};
+  const s=document.createElement('script');s.async=true;s.src='https://maps.googleapis.com/maps/api/js?v=quarterly&loading=async&language=de&region=DE&callback=googleBereit&key='+encodeURIComponent(gKey());
+  s.onerror=()=>{s.remove();gStand='';if(!$('meldung').hidden)return;melde('Google ist gerade nicht erreichbar. Du siehst das bisherige Luftbild.')};
+  document.head.append(s);
+}
+function googleBlatt(){
+  const k=gKey();
+  blatt(kopf('Google-Satellitenbild')+`${gStand==='fehler'?'<p>Google lehnt den gespeicherten Schlüssel ab. Bitte prüfe ihn.</p>':''}<form id="g-f"><div class="gr"><label class="f suchf"><input id="g-key" aria-label="Google-Schlüssel" placeholder="Schlüssel einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(k||'')}"></label></div><div class="k"><button class="haupt" type="submit">Sichern</button></div></form>
+   ${k?'<div class="k"><button id="g-weg" class="weg">Schlüssel entfernen</button></div>':''}
+   <p class="fuss"><a href="https://developers.google.com/maps/documentation/javascript/demo-key" target="_blank" rel="noopener">Testschlüssel bei Google holen</a>, kostenlos und ohne Zahlungsdaten.</p>
+   <p class="fuss">Der Schlüssel bleibt auf diesem Gerät und kommt nicht in die Sicherung. Beim Ansehen erfährt Google den Kartenausschnitt.</p>
+   <p class="fuss">Google untersagt das Nachzeichnen auf seinen Bildern. Beim Einzeichnen erscheint deshalb das bisherige Luftbild.</p>
+   <p class="fuss">Für die Google-Inhalte gelten die <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener">Nutzungsbedingungen von Google Maps</a> und die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Datenschutzerklärung von Google</a>.</p>`,
+   {'g-weg':()=>{schreib(KEY+'.google',null);location.reload()}});
+  $('g-f').onsubmit=e=>{e.preventDefault();const w=$('g-key').value.trim();
+   if(!/^[\w-]{20,80}$/.test(w))return melde('Das sieht nicht nach einem Google-Schlüssel aus.');
+   if(!schreib(KEY+'.google',w))return melde('Der Schlüssel ließ sich nicht speichern.');
+   sicht.grund='luft';merkeSicht();location.reload()};
+}
 let grund=GRUND[sicht.grund]?sicht.grund:V?'gelaende':'karte';
 GRUND[grund][1].addTo(karte);
 let bildHinweis=false; // nur einmal je Start, und nie über eine andere Meldung
@@ -246,6 +292,7 @@ const SYM={
  ort:'<svg viewBox="0 0 34 34"><path d="M17 32s10-10 10-18a10 10 0 1 0-20 0c0 8 10 18 10 18z" fill="#5856d6" stroke="#fff" stroke-width="2"/><circle cx="17" cy="14" r="4" fill="#fff"/></svg>'};
 const icon=(typ,name)=>L.divIcon({className:'',html:`<div class="sym">${SYM[typ]}<b>${esc(name)}</b></div>`,iconSize:[30,30],iconAnchor:typ==='ort'?[15,28]:[15,15]});
 let modus=null,gewaehlt=null;
+if(!V){GRUND.luft[1].on('add remove',()=>setTimeout(googleZeigen));setTimeout(googleZeigen)}
 
 function zeichne(){
   gObj.clearLayers();
@@ -643,11 +690,11 @@ async function erkenneWege(){
 
 /* ---------- Einzeichnen ---------- */
 function start(m){
-  $('blatt').hidden=true;$('meldung').hidden=true;gewaehlt=null;ringe(null);modus=m;
+  $('blatt').hidden=true;$('meldung').hidden=true;gewaehlt=null;ringe(null);modus=m;googleZeigen();
   $('nav').hidden=true;$('leiste').hidden=false;karte.doubleClickZoom.disable();zeichne();
 }
 function ende(){
-  modus=null;gZeich.clearLayers();schreib(KEY+'.entwurf',null);
+  modus=null;googleZeigen();gZeich.clearLayers();schreib(KEY+'.entwurf',null);
   $('nav').hidden=false;$('leiste').hidden=true;karte.doubleClickZoom.enable();zeichne();
 }
 /* Bedienleiste ausblenden, solange das Formular offen ist. Entwurf bleibt erhalten. */
@@ -847,7 +894,8 @@ $('ebenen').onclick=()=>{
   blatt(kopf('Kartenansicht')+`<div class="seg" style="margin-top:8px">${Object.entries(GRUND).map(([k,[n]])=>`<label><input type="radio" name="g" value="${k}"${k===grund?' checked':''}>${n}</label>`).join('')}</div>
    <h3>Anzeigen</h3><div class="gr">${[['ho','Höhenkarte',sicht.hoehe],['fl','Flächen',sicht.flaechen!==false],['we','Wege',sicht.wege!==false],['na','Namen',sicht.namen!==false],['sichtung','Sichtungen',sicht.sichtung!==false],['strecke','Strecke',sicht.strecke!==false]].filter(x=>!V||x[0]!=='ho').map(([k,t,a])=>`<label class="c"><input type="checkbox" id="e-${k}"${a?' checked':''}>${t}</label>`).join('')}
    <label class="f"><span>Zeitraum</span><select id="e-zr">${[['alle','Alle Ereignisse'],['jahr','Laufendes Jagdjahr'],['30','Letzte 30 Tage']].map(([k,t])=>`<option value="${k}"${k===(sicht.zeitraum||'alle')?' selected':''}>${t}</option>`).join('')}</select></label></div>
-   ${OFFLINE?'<h3>Ohne Empfang</h3><div class="liste"><button id="o-los" class="zeile">Karte offline speichern</button></div><p class="fuss" id="o-text">Speichert Karte und Höhen vom Revier und 500 m drumherum. Das Luftbild braucht immer Empfang.</p>':''}`,{'o-los':offlineLaden});
+   ${V?'':`<h3>Satellitenbild</h3><div class="liste"><button id="g-ein" class="zeile">${gKey()?'Google-Schlüssel ändern':'Google-Satellitenbild einrichten'}</button></div>`}
+   ${OFFLINE?'<h3>Ohne Empfang</h3><div class="liste"><button id="o-los" class="zeile">Karte offline speichern</button></div><p class="fuss" id="o-text">Speichert Karte und Höhen vom Revier und 500 m drumherum. Das Luftbild braucht immer Empfang.</p>':''}`,{'o-los':offlineLaden,'g-ein':googleBlatt});
   $('blatt').onchange=e=>{
     if(e.target.name==='g'){karte.removeLayer(GRUND[grund][1]);grund=sicht.grund=e.target.value;GRUND[grund][1].addTo(karte)}
     if(e.target.id==='e-fl')sicht.flaechen=e.target.checked;
