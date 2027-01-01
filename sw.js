@@ -1,5 +1,5 @@
 // App-Hülle: erst Netz, sonst Speicher. Kartenkacheln: erst Speicher, sonst Netz.
-const APP='app-2',KACHELN='kacheln',HUELLE=['./','manifest.webmanifest','icon-180.png','icon-512.png'];
+const APP='app-3',KACHELN='kacheln',HUELLE=['./','manifest.webmanifest','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(HUELLE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^app-/.test(x)&&x!==APP).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

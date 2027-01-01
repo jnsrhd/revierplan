@@ -5,107 +5,138 @@
 <title>Revierplan</title>
 <meta name="claude:search" content="Revierplan ist eine Karten-App für die Jagd. Man zeichnet Reviergrenze, Ansitzeinrichtungen, Flächen und besondere Orte auf einer bildschirmfüllenden Karte ein. Ein Tipp auf einen Ansitz zeigt Distanzringe bei 50, 100, 150 und 200 Metern. Auch: Jagdrevier-Karte, Hochsitz-Karte, Pirschbezirk.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#22301f">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1e1e20" media="(prefers-color-scheme:dark)"><meta name="format-detection" content="telephone=no">
 <!--PWA--><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Revierplan">
 <style>/*LEAFLET_CSS*/</style>
 <style>
-:root{color-scheme:light;--moos:#22301f;--moos2:#33452f;--papier:#fbfbf8;--ink:#1a2118;--leise:#566152;--linie:#d5dbd0;--signal:#ff6a13;--signalink:#1d0d00;--rot:#a8231a;
---unten:env(safe-area-inset-bottom,0px);--oben:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box;min-width:0}
+:root{color-scheme:light;--grund:#f2f2f7;--karte:#fff;--ink:#000;--leise:#6c6c70;--linie:#3c3c432e;--tint:#0070eb;--flaeche:#7676801f;--glas:#f9f9f9d1;--rot:#d9281f;--orange:#f07800;--schatten:0 1px 3px #0000001f,0 4px 16px #0000001f;
+--unten:env(safe-area-inset-bottom,0px);--oben:env(safe-area-inset-top,0px);--kopf:calc(48px + var(--oben));--fuss:calc(54px + var(--unten))}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--grund:#1c1c1e;--karte:#2c2c2e;--ink:#fff;--leise:#aeaeb2;--linie:#54545899;--tint:#409cff;--flaeche:#7676803d;--glas:#1e1e20cc;--rot:#ff6961;--schatten:0 1px 3px #0006,0 4px 16px #0006}
+ .seg label:has(:checked){background:#636366!important}
+ .leaflet-tile-pane{filter:brightness(.72) contrast(1.05)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:var(--moos);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+body{background:var(--grund);color:var(--ink);font:17px/1.35 -apple-system,system-ui,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border:0;border-radius:8px;padding:8px 14px;background:#e8ece3;font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
-.haupt{background:var(--signal);color:var(--signalink)}
-.weg{background:none;color:var(--rot)}
-header{background:var(--moos);color:#fff;padding:calc(6px + var(--oben)) 8px 6px 16px;display:flex;align-items:center;gap:8px}
-header h1{font-size:20px;line-height:1.15;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header div{flex:1}header p{margin:0;font-size:14px;color:#c9d5c3}
-header button{background:none;color:#fff}header button:hover{background:var(--moos2)}
-main{flex:1;position:relative;min-height:0}
-#karte{position:absolute;inset:0;background:#dfe5d8;z-index:0}
-.leaflet-container{font:inherit}
-.leaflet-control-attribution{font-size:11px}
-nav{background:var(--moos);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 6px calc(4px + var(--unten))}
-nav button{background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:13px;font-weight:600}
-nav button:hover{background:var(--moos2)}
-nav svg{width:26px;height:26px}
-.rund{position:absolute;right:12px;z-index:5;width:48px;height:48px;padding:11px;border-radius:50%;background:var(--papier);box-shadow:0 1px 5px #0006}
-#wind{position:absolute;left:12px;top:12px;z-index:5;display:flex;align-items:center;gap:8px;min-height:48px;border-radius:24px;padding:4px 16px 4px 12px;background:var(--papier);box-shadow:0 1px 5px #0006;font-size:14px;line-height:1.2;text-align:left;max-width:calc(100% - 84px)}
-#wind svg{width:24px;height:24px;flex:none;color:#1464b4}#wind.alt{color:var(--leise)}#wind.alt svg{color:#8a9386}
-@media(min-width:760px){#wind{left:auto;right:72px}}
-.rose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:264px;margin-top:6px;border:0;padding:0}
-.rose label{position:relative;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:8px;background:#e8ece3;font-weight:600;cursor:pointer}
-.rose input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.rose label:has(:checked){background:var(--signal);color:var(--signalink)}.rose label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
-fieldset{border:0;padding:0;margin:12px 0 0}legend{font-weight:600;padding:0}
-.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
-.ev{position:relative;width:36px;height:36px}
-.ev i{position:absolute;inset:3px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px/1 system-ui,sans-serif;background:#fff;color:#123a66;border:2.500px solid #1464b4;box-shadow:0 1px 3px #0008}
-.ev.s i{border-radius:7px;background:#8f1d16;color:#fff;border-color:#fff}
-.ev.an i{outline:3px solid var(--signal)}
-.ev svg{position:absolute;left:-16px;top:-16px;width:68px;height:68px;overflow:visible}
-.rang{background:#96008c;color:#fff;border:2px solid #fff;border-radius:50%;font-weight:700;font-size:13px;line-height:20px;text-align:center}
-.legende{list-style:none;margin:8px 0;padding:0;font-size:15px}.legende li{display:flex;gap:10px;align-items:center;padding:2px 0}.legende i{flex:none;width:22px;height:16px;border-radius:3px;border:1px solid #8a9386;opacity:.8}
-.warnung{color:var(--rot)}
-.dist{background:#8f1d16;color:#fff;font-weight:700;font-size:13px;line-height:20px;border-radius:10px;text-align:center}
-#gps{top:12px}#ebenen{top:70px}#hot{top:128px}#suche{top:186px}.rund.an{background:var(--signal)}
-#leiste{background:var(--moos);color:#fff;padding:10px 12px calc(10px + var(--unten))}
-#leiste p{margin:0 0 8px}#leiste .k{display:flex;gap:8px;flex-wrap:wrap}#leiste .k button{flex:1 1 auto}
-#leiste .k button:not(.haupt){background:var(--moos2);color:#fff}
-#leiste .warn{color:#ffb98c;font-weight:600}
-#blatt{position:absolute;z-index:10;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:var(--papier);border-radius:14px 14px 0 0;padding:16px;box-shadow:0 -2px 14px #0005}
-@media(min-width:760px){#blatt{left:16px;right:auto;bottom:auto;top:16px;width:360px;max-height:calc(100% - 32px);border-radius:14px}}
-@media(max-width:759px){#blatt.halb{max-height:47%}#blatt.halb .legende{font-size:14px;margin:4px 0}#blatt.halb .legende li{padding:0}#blatt.halb p{margin:2px 0 6px;font-size:15px}}
-#blatt h2{margin:0;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
-#blatt h3{margin:16px 0 4px;font-size:16px}
-#blatt .kopf{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
-#blatt .kopf button{margin:-6px -6px 0 0;background:none}
-#blatt p{margin:4px 0 10px}.leise{color:var(--leise)}
-.notiz{white-space:pre-wrap;overflow-wrap:anywhere}
-.k{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-label.f{display:block;margin-top:12px;font-weight:600}
-label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #98a392;border-radius:8px;background:#fff;font-weight:400;min-height:44px}
-label.c{display:flex;align-items:center;gap:10px;min-height:44px}
-label.c input{width:22px;height:22px;accent-color:#3d6b35;margin:0;flex:none}
-.liste button{display:flex;width:100%;justify-content:space-between;gap:12px;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--linie);padding:10px 0}
-.liste span{font-weight:400;color:var(--leise)}
-#meldung{position:absolute;z-index:20;left:12px;top:12px;max-width:min(520px,calc(100% - 84px));background:var(--ink);color:#fff;border-radius:10px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:8px;min-height:48px}
-#meldung button{flex:none;background:none;color:#ffae7c}
+button{cursor:pointer;border:0;background:none;padding:0;color:var(--tint)}
+button:active{opacity:.5}button:disabled{opacity:.35;cursor:default}
+:is(button,input,select,textarea):focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+header,nav{position:absolute;left:0;right:0;z-index:6;background:var(--glas);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+header{top:0;height:var(--kopf);padding:var(--oben) 8px 0;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;border-bottom:.5px solid var(--linie);text-align:center}
+header div{grid-column:2}
+header h1{font-size:17px;line-height:1.2;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header p{margin:0;font-size:12px;line-height:1.3;color:var(--leise)}
+header button{width:44px;height:44px;display:grid;place-items:center}header svg{width:24px;height:24px}
+main{position:absolute;inset:0}
+#karte{position:absolute;inset:0;background:#e5e5ea;z-index:0;font:inherit}
+.leaflet-top{top:var(--kopf)}.leaflet-bottom{bottom:var(--fuss)}
+.leaflet-container .leaflet-control-attribution{font-size:10px;line-height:1.3;padding:1px 6px;color:#444;background:#ffffffa6}
+.leaflet-control-scale-line{border:1px solid #333;border-top:0;background:none;font-size:10px;color:#222;text-shadow:0 0 2px #fff,0 0 2px #fff}
+nav{bottom:0;height:var(--fuss);padding:0 4px var(--unten);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:.5px solid var(--linie)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:var(--ink)}
+nav svg{width:25px;height:25px;color:var(--tint)}
+svg{stroke-width:1.7}
+.stapel{position:absolute;right:10px;top:calc(var(--kopf) + 10px);z-index:5;width:44px;border-radius:11px;overflow:hidden;background:var(--glas);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:var(--schatten)}
+.rund{display:grid;place-items:center;width:44px;height:44px}.rund+.rund{border-top:.5px solid var(--linie)}.rund svg{width:22px;height:22px}
+.rund.an{color:#fff;background:var(--tint)}
+#wind{position:absolute;left:10px;top:calc(var(--kopf) + 10px);z-index:5;display:flex;align-items:center;gap:6px;height:36px;border-radius:18px;padding:0 13px 0 10px;background:var(--glas);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:var(--schatten);font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap}
+#wind::after{content:"";position:absolute;inset:-4px}
+#wind svg{width:18px;height:18px;flex:none;color:var(--tint)}#wind.alt,#wind.alt svg{color:var(--leise)}
+#blatt,#leiste{position:absolute;z-index:10;left:0;right:0;bottom:0;background:var(--grund);box-shadow:0 -1px 20px #0000002e}
+#blatt{max-height:72%;overflow:auto;overscroll-behavior:contain;border-radius:13px 13px 0 0;padding:0 16px calc(20px + var(--unten));animation:hoch .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes hoch{from{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#blatt{animation:none}}
+#leiste{border-radius:13px 13px 0 0;padding:14px 16px calc(14px + var(--unten))}
+#leiste p{margin:0 0 12px;text-align:center;font-size:15px}#leiste .warn{color:var(--rot);font-weight:600}
+@media(min-width:760px){#blatt{left:16px;right:auto;bottom:auto;top:calc(var(--kopf) + 16px);width:380px;max-height:calc(100% - var(--kopf) - var(--fuss) - 32px);border-radius:13px}#wind{left:auto;right:64px}#leiste{left:50%;right:auto;transform:translateX(-50%);width:440px;bottom:16px;border-radius:13px}}
+@media(max-width:759px){#blatt.halb{max-height:47%}#blatt::before{content:"";position:sticky;top:0;display:block;width:36px;height:5px;margin:0 auto -5px;border-radius:3px;background:var(--leise);opacity:.45;z-index:3;transform:translateY(5px)}}
+.kopf{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;margin:0 -16px 4px;padding:16px 16px 8px;background:var(--grund)}
+.kopf h2{flex:1;margin:0;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+#zu{position:relative;flex:none;width:30px;height:30px;border-radius:50%;background:var(--flaeche);color:var(--leise);display:grid;place-items:center}#zu::after{content:"";position:absolute;inset:-7px}#zu svg{width:13px;height:13px;stroke-width:3.4}
+.kopf.form{display:grid;grid-template-columns:1fr auto 1fr}.kopf.form h2{font-size:17px;font-weight:600;letter-spacing:0;text-align:center}.kopf.form button{min-height:32px;text-align:left}.kopf.form .haupt{text-align:right;font-weight:600;background:none;color:var(--tint);padding:0;width:auto}
+#blatt h3{margin:22px 16px 6px;font-size:13px;font-weight:400;color:var(--leise)}
+#blatt p{margin:2px 0 8px;font-size:15px}#blatt .leise{color:var(--leise)}#blatt p.fuss{margin:6px 16px 0;font-size:13px;color:var(--leise)}
+.notiz{white-space:pre-wrap;overflow-wrap:anywhere}#blatt .warnung{color:var(--rot);font-weight:600}
+.gr{background:var(--karte);border-radius:11px;overflow:hidden;margin-top:12px}h3+.gr{margin-top:0}
+.gr>*{position:relative}.gr>*+*::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--linie)}
+label.f{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px}
+label.f>span{flex:none;max-width:55%}
+label.f :is(input,select){flex:1;border:0;background:none;text-align:right;padding:11px 0;color:var(--leise);outline:0;border-radius:0;appearance:none;-webkit-appearance:none;min-height:46px}
+label.f:focus-within{background:var(--flaeche)}
+label.f select{text-align-last:right;padding-right:16px;text-overflow:ellipsis;background:no-repeat right center/9px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238e8e93' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E")}
+label.f option,label.f optgroup{color:#000;background:#fff}
+label.f input::placeholder,label.f textarea::placeholder{color:var(--leise);opacity:.6}
+label.f.suchf input{text-align:left;color:var(--ink)}
+label.f.lang{display:block;padding:11px 16px}label.f textarea{display:block;width:100%;margin-top:4px;border:0;background:none;padding:0;resize:none;outline:0;color:var(--leise)}
+label.c{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:6px 16px;cursor:pointer}
+label.c input{appearance:none;-webkit-appearance:none;order:2;flex:none;margin:0;position:relative;width:51px;height:31px;border-radius:16px;background:var(--flaeche);transition:background .2s;cursor:pointer}
+label.c input::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0003;transition:transform .2s}
+label.c input:checked{background:#34c759}label.c input:checked::after{transform:translateX(20px)}
+.seg{display:flex;padding:2px;border-radius:9px;background:var(--flaeche)}
+.seg label{flex:1;position:relative;display:grid;place-items:center;min-height:34px;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer}
+.seg input,.rose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.seg label:has(:checked){background:var(--karte);box-shadow:0 1px 4px #0000002b}
+.seg label:has(:focus-visible),.rose label:has(:focus-visible){outline:2px solid var(--tint)}
+.k{display:flex;gap:10px;margin-top:14px}.k button{flex:1;min-height:48px;padding:6px 12px;border-radius:12px;background:var(--flaeche);font-weight:600;font-size:16px;line-height:1.2}
+.haupt,.k .haupt{background:var(--tint);color:#fff}@media(prefers-color-scheme:dark){.haupt,.k .haupt{background:#0a6fe0}}
+.akt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin-top:12px}
+.akt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;border-radius:11px;background:var(--karte);font-size:11px;font-weight:500}.akt svg{width:22px;height:22px}
+.weg,.akt .weg,.k .weg{color:var(--rot)}
+.liste{background:var(--karte);border-radius:11px;overflow:hidden}.liste:empty{display:none}
+.liste button{position:relative;display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:10px 34px 10px 16px;text-align:left;color:var(--ink)}
+.liste button+button::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--linie)}
+.liste button::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid var(--leise);border-width:2px 2px 0 0;opacity:.5;transform:translateY(-50%) rotate(45deg)}
+.liste button.zeile{color:var(--tint);padding-right:16px}.liste button.zeile::after{display:none}
+.liste span{color:var(--leise);flex:none;max-width:60%}.liste p{padding:12px 16px;margin:0!important}
+.liste [data-h] b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#af52de;color:#fff;font-size:13px;flex:none}.liste [data-h] span{max-width:none;color:var(--ink)}
+.angaben{background:var(--karte);border-radius:11px;margin-top:10px;padding:4px 16px}#blatt .angaben p{margin:7px 0}
+fieldset{border:0;padding:12px 16px;margin:0}legend{float:left;width:100%;padding:0 0 8px}legend+*{clear:both}
+.rose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rose label{position:relative;display:grid;place-items:center;min-height:42px;border-radius:9px;background:var(--flaeche);font-size:15px;font-weight:500;cursor:pointer}
+.rose label:has(:checked){background:var(--tint);color:#fff}
+#meldung{position:absolute;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--kopf) + 10px);width:max-content;max-width:min(420px,calc(100% - 124px));display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 16px;border-radius:14px;background:var(--glas);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);box-shadow:var(--schatten);font-size:14px;line-height:1.3}
+#meldung button{position:relative;flex:none;font-weight:600}#meldung button::after{content:"";position:absolute;inset:-14px -12px}
 .sym{position:relative}
-.sym svg{display:block;width:34px;height:34px;filter:drop-shadow(0 1px 2px #0009)}
-.sym b,.fl b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;line-height:1.2;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 3px #000,0 0 6px #000;pointer-events:none}
-.sym b{top:35px}.fl b{top:-8px}
-.fern .sym b,.fern .fl b,.ohnenamen .sym b,.ohnenamen .fl b{display:none}
-.ring{background:var(--signal);color:var(--signalink);font-weight:700;font-size:13px;line-height:20px;border-radius:10px;text-align:center}
-.ring.hell{background:#fff}
-.ecke{border-radius:50%;background:#fff;border:4px solid var(--signal);box-shadow:0 0 4px #000a}
-.mitte{border-radius:50%;background:var(--signal);opacity:.75;border:2px solid #fff}
-.ich{border-radius:50%;background:#1769ff;border:3px solid #fff;box-shadow:0 0 5px #0008}
+.sym svg,.ev i{transition:transform .2s}
+.sym svg{display:block;width:30px;height:30px;filter:drop-shadow(0 1px 2px #0005)}
+.sym b,.fl b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;line-height:1.2;color:#1c1c1e;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
+.sym b{top:31px}.fl b{top:-8px;font-weight:500}
+.fern .sym b,.fern .fl b,.ohnenamen .sym b,.ohnenamen .fl b{display:none}.fern .sym svg{transform:scale(.62)}.fern .ev i{transform:scale(.7)}.fern .ev svg{transform:scale(.72)}
+.ring{color:#1c1c1e;font-weight:600;font-size:11px;line-height:14px;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.ecke{border-radius:50%;background:#fff;border:.5px solid #0003;box-shadow:0 1px 5px #0006}
+.mitte{border-radius:50%;background:#007aff;border:2px solid #fff;box-shadow:0 1px 3px #0004}
+.ich{border-radius:50%;background:#007aff;border:3px solid #fff;box-shadow:0 0 6px #0006}
+.ev{position:relative;width:36px;height:36px}
+.ev i{position:absolute;inset:5px;border-radius:50%;display:grid;place-items:center;font:600 10.5px/1 -apple-system,system-ui,sans-serif;background:#248a3d;color:#fff;border:1.5px solid #fff;box-shadow:0 1px 3px #0005}
+.ev.s i{border-radius:7px;background:#b3261e}.ev.an i{box-shadow:0 0 0 3px #007affb3}
+.ev svg{position:absolute;left:-16px;top:-16px;width:68px;height:68px;overflow:visible}
+.dist{background:#fff;color:#1c1c1e;font-weight:600;font-size:12px;line-height:20px;border-radius:10px;text-align:center;box-shadow:0 1px 4px #0004}
+.rang{background:#af52de;color:#fff;border:1.5px solid #fff;border-radius:50%;font-weight:600;font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 3px #0005}
+.legende{list-style:none;margin:8px 0;padding:0;font-size:14px}.legende li{display:flex;gap:10px;align-items:center;padding:2px 0}.legende i{flex:none;width:18px;height:18px;border-radius:5px;border:.5px solid var(--leise)}
 </style>
 </head>
 <body>
-<header><div><h1 id="titel">Mein Revier</h1><p id="stand"></p></div><button id="menue">Menü</button></header>
+<header><div><h1 id="titel">Mein Revier</h1><p id="stand"></p></div><button id="menue" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9.500"/><g fill="currentColor" stroke="none"><circle cx="7.800" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="16.200" cy="12" r="1.300"/></g></svg></button></header>
 <main>
 <div id="karte"></div>
-<button class="rund" id="gps" aria-label="Mein Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
-<button class="rund" id="ebenen" aria-label="Kartenansicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg></button>
-<button class="rund" id="hot" aria-label="Hotspots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z"/></svg></button>
-<button class="rund" id="suche" aria-label="Ort suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
-<button id="wind" aria-label="Windrichtung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-6 6 6-6 6 6"/></svg><span>Wind</span></button>
+<div class="stapel">
+<button class="rund" id="gps" aria-label="Mein Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
+<button class="rund" id="ebenen" aria-label="Kartenansicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg></button>
+<button class="rund" id="hot" aria-label="Hotspots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z"/></svg></button>
+<button class="rund" id="suche" aria-label="Ort suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
+</div>
+<button id="wind" aria-label="Windrichtung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-6 6 6-6 6 6"/></svg><span>Wind</span></button>
 <section id="blatt" hidden></section>
 <div id="meldung" role="status" hidden></div>
 </main>
 <nav id="nav">
-<button data-neu="grenze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m5 6 9-3 6 8-4 9-11-2z" stroke-dasharray="4 2"/></svg>Grenze</button>
-<button data-neu="ansitz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8 12 3l7 5M7 8v5h10V8M8 13 5 21m11-8 3 8M7 17h10"/></svg>Ansitz</button>
-<button data-neu="flaeche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m4 7 8-4 8 5-2 11-12 1zM5 14l9-10M6 19 19 8"/></svg>Fläche</button>
-<button data-neu="ort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2"/></svg>Ort</button>
-<button id="neu-e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5zM9 9h6M12 11v7m-3.500-3.500h7"/></svg>Ereignis</button>
+<button data-neu="grenze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="m5 6 9-3 6 8-4 9-11-2z" stroke-dasharray="4 2"/></svg>Grenze</button>
+<button data-neu="ansitz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M5 8 12 3l7 5M7 8v5h10V8M8 13 5 21m11-8 3 8M7 17h10"/></svg>Ansitz</button>
+<button data-neu="flaeche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="m4 7 8-4 8 5-2 11-12 1zM5 14l9-10M6 19 19 8"/></svg>Fläche</button>
+<button data-neu="ort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2"/></svg>Ort</button>
+<button id="neu-e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5zM9 9h6M12 11v7m-3.500-3.500h7"/></svg>Ereignis</button>
 </nav>
 <div id="leiste" hidden></div>
 <script>/*LEAFLET_JS*/</script>
@@ -195,19 +226,25 @@ karte.attributionControl.setPrefix(false);
 L.control.scale({imperial:false,position:'bottomleft'}).addTo(karte);
 if(matchMedia('(pointer:fine)').matches)L.control.zoom({position:'bottomright',zoomInTitle:'Vergrößern',zoomOutTitle:'Verkleinern'}).addTo(karte);
 const GRUND=V?{gelaende:['Karte',L.imageOverlay(V.bild,V.rahmen,{attribution:V.quelle})]}:{
- luft:['Luftbild',L.tileLayer.wms('https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest',{layers:'lsa_lvermgeo_dop20_2',format:'image/jpeg',version:'1.3.0',minZoom:11,maxZoom:20,attribution:'© GeoBasis-DE / LVermGeo ST, dl-de/by-2-0'})],
+ luft:['Luftbild',L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,attribution:'Luftbild: Esri, Vantor, Earthstar Geographics, GIS User Community'})])],
  karte:['Karte',L.tileLayer('https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png',{maxNativeZoom:18,maxZoom:20,crossOrigin:true,attribution:'© basemap.de / BKG, CC BY 4.0'})]};
+/* Das schärfere amtliche Luftbild kommt nur dazu, wenn ein Probebild ankommt. Der Dienst antwortet nicht aus jedem Netz. */
+const DOP='https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest',DOPP={layers:'lsa_lvermgeo_dop20_2',format:'image/jpeg',version:'1.3.0'};
+if(!V){let geprueft=false;const luft=GRUND.luft[1];
+ luft.on('add',()=>{if(geprueft)return;geprueft=true;const i=new Image();
+  i.onload=()=>{if(i.naturalWidth===64)luft.addLayer(L.tileLayer.wms(DOP,{...DOPP,tileSize:512,zIndex:2,minZoom:13,maxZoom:20,bounds:[[50.9,10.5],[53.1,13.2]],attribution:'© GeoBasis-DE / LVermGeo ST, dl-de/by-2-0'}))};
+  i.src=DOP+'?service=WMS&request=GetMap&styles=&crs=EPSG:3857&width=64&height=64&bbox=1295000,6790000,1295200,6790200&layers='+DOPP.layers+'&format='+DOPP.format+'&version='+DOPP.version})}
 let grund=GRUND[sicht.grund]?sicht.grund:V?'gelaende':'karte';
 GRUND[grund][1].addTo(karte);
 let bildHinweis=false; // nur einmal je Start, und nie über eine andere Meldung
-if(!V)for(const [,l] of Object.values(GRUND)){let f=0;l.on('loading',()=>f=0).on('tileerror',()=>{if(++f>2&&!bildHinweis&&$('meldung').hidden){bildHinweis=true;melde('Kartenbilder laden nicht. Deine Einträge bleiben trotzdem nutzbar.')}})}
+if(!V)for(const l of [GRUND.karte[1],...GRUND.luft[1].getLayers()]){let f=0;l.on('loading',()=>f=0).on('tileerror',()=>{if(++f>2&&!bildHinweis&&$('meldung').hidden){bildHinweis=true;melde('Kartenbilder laden nicht. Deine Einträge bleiben trotzdem nutzbar.')}})}
 for(const [n,z] of [['hoehe',250],['hitze',398],['fang',399],['flaechen',401],['wege',402],['grenzen',403],['ringe',404]])karte.createPane(n).style.zIndex=z;
 for(const n of ['hoehe','hitze','fang'])karte.getPane(n).style.pointerEvents='none';
 const gHot=L.layerGroup().addTo(karte),gObj=L.layerGroup().addTo(karte),gRing=L.layerGroup().addTo(karte),gWind=L.layerGroup().addTo(karte),gZeich=L.layerGroup().addTo(karte);
 const SYM={
- ansitz:'<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#ff6a13" stroke="#fff" stroke-width="2"/><path d="M9 14l8-6 8 6M11 14v5h12v-5M12 19l-3 8M22 19l3 8M11 23h12" fill="none" stroke="#1d0d00" stroke-width="2.2" stroke-linejoin="round"/></svg>',
- ort:'<svg viewBox="0 0 34 34"><path d="M17 32s10-10 10-18a10 10 0 1 0-20 0c0 8 10 18 10 18z" fill="#22301f" stroke="#fff" stroke-width="2"/><circle cx="17" cy="14" r="4" fill="#fff"/></svg>'};
-const icon=(typ,name)=>L.divIcon({className:'',html:`<div class="sym">${SYM[typ]}<b>${esc(name)}</b></div>`,iconSize:[34,34],iconAnchor:typ==='ort'?[17,32]:[17,17]});
+ ansitz:'<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#f07800" stroke="#fff" stroke-width="2"/><path d="M10 14l7-5 7 5M12 14v5h10v-5M13 19l-2.500 7M21 19l2.500 7M12 23h10" fill="none" stroke="#fff" stroke-width="1.900" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+ ort:'<svg viewBox="0 0 34 34"><path d="M17 32s10-10 10-18a10 10 0 1 0-20 0c0 8 10 18 10 18z" fill="#5856d6" stroke="#fff" stroke-width="2"/><circle cx="17" cy="14" r="4" fill="#fff"/></svg>'};
+const icon=(typ,name)=>L.divIcon({className:'',html:`<div class="sym">${SYM[typ]}<b>${esc(name)}</b></div>`,iconSize:[30,30],iconAnchor:typ==='ort'?[15,28]:[15,15]});
 let modus=null,gewaehlt=null;
 
 function zeichne(){
@@ -220,21 +257,21 @@ function zeichne(){
       L.marker([y,x],{icon:icon(o.typ,o.name||o.art),bubblingMouseEvents:true,alt:o.name||o.art,title:o.name||o.art,zIndexOffset:o.typ==='ansitz'?500:0}).on('click',klick(o)).addTo(gObj);
     }else if(o.typ==='grenze'){
       const p=ringPts(o);p.push(p[0]);
-      L.polyline(p,{pane:'grenzen',color:'#fff',weight:6,opacity:.8,interactive:false}).addTo(gObj);
-      L.polyline(p,{pane:'grenzen',color:'#c81e1e',weight:3,dashArray:'12 6',interactive:false}).addTo(gObj);
+      L.polyline(p,{pane:'grenzen',color:'#fff',weight:4.5,opacity:.75,interactive:false}).addTo(gObj);
+      L.polyline(p,{pane:'grenzen',color:'#e0332b',weight:2,interactive:false}).addTo(gObj);
       L.polyline(p,{pane:'grenzen',weight:24,opacity:0}).on('click',klick(o)).addTo(gObj);
     }else if(o.typ==='weg'){
       if(sicht.wege===false)continue;
       const p=linPts(o),an=o.id===gewaehlt;
-      L.polyline(p,{pane:'wege',color:'#fff',weight:an?8:o.name?6:4,opacity:.8,interactive:false}).addTo(gObj);
-      L.polyline(p,{pane:'wege',color:an?'#ff6a13':'#6b3f17',weight:an?4:o.name?3:1.5,interactive:false}).addTo(gObj);
+      L.polyline(p,{pane:'wege',color:'#fff',weight:an?6:o.name?4:2.5,opacity:.7,interactive:false}).addTo(gObj);
+      L.polyline(p,{pane:'wege',color:an?'#007aff':'#7d5a3c',weight:an?3:o.name?2:1,interactive:false}).addTo(gObj);
       L.polyline(p,{pane:'wege',weight:20,opacity:0}).on('click',klick(o)).addTo(gObj);
       if(o.name){let h=laenge(p)/2,i=1;for(;i<p.length-1;i++){const d=L.latLng(p[i-1]).distanceTo(p[i]);if(d>=h)break;h-=d}
         const t=Math.min(1,h/(L.latLng(p[i-1]).distanceTo(p[i])||1));
         L.marker([p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1])],{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name)}</b>`,iconSize:[0,0]})}).addTo(gObj)}
     }else if(sicht.flaechen!==false){
       const gat=o.gatter||o.art==='Eingegatterte Fläche',an=o.id===gewaehlt;
-      const l=L.polygon(ringPts(o),{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?4:gat?3:2,dashArray:gat?'2 6':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:.38}).on('click',klick(o)).addTo(gObj);
+      const l=L.polygon(ringPts(o),{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?3:gat?2:1,dashArray:gat?'1 5':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:.32}).on('click',klick(o)).addTo(gObj);
       L.marker(l.getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name||o.art)}</b>`,iconSize:[0,0]})}).addTo(gObj);
     }
   }
@@ -244,9 +281,9 @@ function zeichne(){
     L.marker([y,x],{icon:evIcon(e,e.id===gewaehlt),bubblingMouseEvents:true,alt:t,title:t,zIndexOffset:e.id===gewaehlt?800:300}).on('click',v=>{if(modus)return;L.DomEvent.stopPropagation(v);waehleE(e.id)}).addTo(gObj);
     if(e.id===gewaehlt&&e.stand){
       const [a,b]=e.stand.coordinates;
-      L.polyline([[b,a],[y,x]],{pane:'ringe',color:'#fff',weight:6,interactive:false}).addTo(gObj);
-      L.polyline([[b,a],[y,x]],{pane:'ringe',color:'#8f1d16',weight:3,interactive:false}).addTo(gObj);
-      L.circleMarker([b,a],{pane:'ringe',radius:7,color:'#fff',weight:2,fillColor:'#8f1d16',fillOpacity:1,interactive:false}).addTo(gObj);
+      L.polyline([[b,a],[y,x]],{pane:'ringe',color:'#fff',weight:4,opacity:.8,interactive:false}).addTo(gObj);
+      L.polyline([[b,a],[y,x]],{pane:'ringe',color:'#007aff',weight:2,interactive:false}).addTo(gObj);
+      L.circleMarker([b,a],{pane:'ringe',radius:5,color:'#fff',weight:1.5,fillColor:'#007aff',fillOpacity:1,interactive:false}).addTo(gObj);
       L.marker([(b+y)/2,(a+x)/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'dist',html:meter(L.latLng(b,a).distanceTo([y,x])),iconSize:[64,20]})}).addTo(gObj);
     }
   }
@@ -256,7 +293,7 @@ function zeichne(){
 }
 const meter=m=>m<1000?Math.round(m)+' m':(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km';
 function evIcon(e,an){
-  const pf=e.zug==null?'':`<svg viewBox="0 0 68 68"><g transform="rotate(${+e.zug} 34 34)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34 15V2m-6 6 6-6 6 6" stroke="#fff" stroke-width="7"/><path d="M34 15V2m-6 6 6-6 6 6" stroke="#1464b4" stroke-width="3.500"/></g></svg>`;
+  const pf=e.zug==null?'':`<svg viewBox="0 0 68 68"><g transform="rotate(${+e.zug} 34 34)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34 15V2m-6 6 6-6 6 6" stroke="#fff" stroke-width="6"/><path d="M34 15V2m-6 6 6-6 6 6" stroke="#248a3d" stroke-width="3"/></g></svg>`;
   return L.divIcon({className:'',html:`<div class="ev${e.art==='strecke'?' s':''}${an?' an':''}">${pf}<i>${esc(KUERZEL[e.wildart]||'?')}</i></div>`,iconSize:[36,36]});
 }
 function sichtbar(e){
@@ -273,19 +310,20 @@ function ringe(l,fang){ // fang: neutrale Ringe ohne Windfächer über den Kugel
   if(sicht.wind&&!fang){ // Witterung zieht mit dem Wind: Fächer auf der windabgewandten Seite
     const c=L.latLng(l),p=[c],nach=sicht.wind.von+180,cos=Math.cos(c.lat*Math.PI/180);
     for(let a=-25;a<=25;a+=5){const w=(nach+a)*Math.PI/180;p.push([c.lat+200*Math.cos(w)/111195,c.lng+200*Math.sin(w)/111195/cos])}
-    L.polygon(p,{pane:'ringe',stroke:false,fillColor:'#1464b4',fillOpacity:.38,interactive:false}).addTo(gRing);
+    L.polygon(p,{pane:'ringe',stroke:false,fillColor:'#007aff',fillOpacity:.2,interactive:false}).addTo(gRing);
   }
   for(const r of RINGE){
-    L.circle(l,{pane:'ringe',radius:r,color:'#1d0d00',weight:fang?3:5,opacity:.55,fill:false,interactive:false}).addTo(gRing);
-    L.circle(l,{pane:'ringe',radius:r,color:fang?'#fff':'#ff6a13',weight:fang?1.5:2.5,fill:false,interactive:false}).addTo(gRing);
+    L.circle(l,{pane:'ringe',radius:r,color:'#000',weight:2.5,opacity:.28,fill:false,interactive:false}).addTo(gRing);
+    L.circle(l,{pane:'ringe',radius:r,color:'#fff',weight:1,opacity:.95,fill:false,interactive:false}).addTo(gRing);
     const b=L.latLng(l).toBounds(2*r);
-    L.marker([b.getNorth(),L.latLng(l).lng],{interactive:false,keyboard:false,icon:L.divIcon({className:fang?'ring hell':'ring',html:r+' m',iconSize:[50,20]})}).addTo(gRing);
+    L.marker([b.getNorth(),L.latLng(l).lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'ring',html:r+' m',iconSize:[44,14]})}).addTo(gRing);
   }
 }
 /* Ziel in den Teil der Karte holen, den das Blatt nicht verdeckt */
 function zeige(bounds){
   const b=$('blatt'),breit=innerWidth>=760;
-  karte.fitBounds(bounds,{maxZoom:18,paddingTopLeft:[breit?390:12,24],paddingBottomRight:[breit?70:64,!breit&&!b.hidden?b.offsetHeight+12:12]});
+  const o=$('blatt').previousElementSibling&&document.querySelector('header').offsetHeight,u=$('nav').offsetHeight||80;
+  karte.fitBounds(bounds,{maxZoom:18,paddingTopLeft:[breit?410:16,o+12],paddingBottomRight:[breit?70:60,(!breit&&!b.hidden?b.offsetHeight:u)+20]});
 }
 const labels=()=>karte.getContainer().classList.toggle('fern',karte.getZoom()<14.5);
 karte.on('zoomend',labels);
@@ -305,24 +343,31 @@ function blatt(html,ev={}){
   for(const k in ev){const e=b.querySelector('#'+k);if(e)e.onclick=ev[k]}
   const z=b.querySelector('#zu');if(z&&!ev.zu)z.onclick=schliesse;
 }
+{let y0=null,dy=0;const b=$('blatt'); // Blatt am Kopf nach unten wischen schließt es, Formulare bleiben offen
+ b.addEventListener('touchstart',e=>{y0=e.target.closest('.kopf')&&$('zu')&&innerWidth<760&&e.touches.length===1?e.touches[0].clientY:null;dy=0},{passive:true});
+ b.addEventListener('touchmove',e=>{if(y0===null)return;e.preventDefault();dy=Math.max(0,e.touches[0].clientY-y0);b.style.transform=`translateY(${dy}px)`},{passive:false});
+ const ende=()=>{if(y0===null)return;y0=null;b.style.transform='';if(dy>70)$('zu')?.click()};b.addEventListener('touchend',ende);b.addEventListener('touchcancel',()=>{dy=0;ende()})}
 function schliesse(){$('blatt').hidden=true;gewaehlt=null;ringe(null);zeichne()}
-const kopf=t=>`<div class="kopf"><h2>${esc(t)}</h2><button id="zu">Schließen</button></div>`;
+const AKT={hier:['Ereignis','<path d="M5 3h11l3 3v15H5zM9 9h6M12 11v7m-3.500-3.500h7"/>'],aendern:['Bearbeiten','<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/>'],form:['Verschieben','<path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"/>'],ecken:['Form ändern','<path d="M5 7l12-2 2 12-11 2z"/><circle cx="5" cy="7" r="1.800"/><circle cx="17" cy="5" r="1.800"/><circle cx="19" cy="17" r="1.800"/><circle cx="8" cy="19" r="1.800"/>'],teil:['Teilfläche','<path d="M12 5v14M5 12h14"/>'],fang:['Kugelfang','<path d="M3 19c4 0 5-9 9-9s5 9 9 9M3 7h9m-2.500-2.500L12 7 9.500 9.500"/>'],loesch:['Löschen','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>']};
+const akt=(...l)=>`<div class="akt">${l.filter(Boolean).map(k=>{const [id,a=id]=k.split(':'),[t,p]=AKT[a];return `<button id="${id}"${id==='loesch'?' class="weg"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${t}</button>`}).join('')}</div>`;
+const fkopf=(t,o)=>`<div class="kopf form"><button type="button" id="ab">Abbrechen</button><h2>${t}</h2><button class="haupt" type="submit">Sichern</button></div>`;
+const kopf=t=>`<div class="kopf"><h2>${esc(t)}</h2><button id="zu" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 4l16 16M20 4 4 20"/></svg></button></div>`;
 function waehle(id){
   const o=obj(id);if(!o)return schliesse();
   gewaehlt=id;ringe(null);zeichne();
   const pkt=o.geometrie.type==='Point',name=o.name||o.art||WORT[o.typ];
   const info=[o.typ==='grenze'||o.art===name?'':o.art,pkt?'':o.typ==='weg'?meter(laenge(linPts(o))):ha(hektar(ringPts(o))),o.gatter?'eingegattert':''].filter(Boolean).join(', ');
-  blatt(kopf(name)+`<p class="leise">${esc(info)}</p>${o.notiz?`<p class="notiz">${esc(o.notiz)}</p>`:''}
-   <div class="k"><button id="aendern">Bearbeiten</button><button id="form">${pkt?'Verschieben':'Form ändern'}</button>${o.typ==='grenze'?'<button id="teil">Weitere Teilfläche</button>':''}${o.typ==='ansitz'&&!V?'<button id="fang">Kugelfang</button>':''}<button id="loesch" class="weg">Löschen</button></div>`,{
+  blatt(kopf(name)+`${info?`<p class="leise">${esc(info)}</p>`:''}${o.notiz?`<p class="notiz">${esc(o.notiz)}</p>`:''}
+   ${akt(o.typ==='ansitz'&&'hier','aendern',pkt?'form':'form:ecken',o.typ==='grenze'&&'teil',o.typ==='ansitz'&&!V&&'fang','loesch')}`,{
    aendern:()=>formular(o.typ,o.geometrie,o),
    form:()=>pkt?setzeObjekt(o.typ,o):ecken(o.typ,o),
-   teil:()=>ecken('grenze'),fang:()=>zeigeKugelfang(id),
+   teil:()=>ecken('grenze'),fang:()=>zeigeKugelfang(id),hier:neuesEreignis,
    loesch(){const i=daten.objekte.indexOf(o);daten.objekte.splice(i,1);sichere();schliesse();melde(`„${name}“ gelöscht.`,'Rückgängig',()=>{daten.objekte.splice(i,0,o);sichere();zeichne()})}});
   if(o.typ==='ansitz'){
     const v=daten.ereignisse.filter(e=>e.stand?.id===o.id),zs=v.filter(e=>e.art==='sichtung').length,zt=v.length-zs,t=[];
     if(v.length)t.push(`Von hier: ${zs} ${zs===1?'Sichtung':'Sichtungen'}, ${zt} erlegt.`);
     if(sicht.wind)t.push(`Deine Witterung zieht nach ${HIMMELWORT[sektor(sicht.wind.von+180)]} (blauer Fächer)${windAlt()?', Windangabe ist veraltet':''}.`);
-    if(t.length){const p=document.createElement('p');p.textContent=t.join(' ');$('blatt').querySelector('.k').before(p)}
+    if(t.length){const p=document.createElement('p');p.textContent=t.join(' ');$('blatt').querySelector('.akt').before(p)}
   }
   if(o.typ==='ansitz'){const [x,y]=o.geometrie.coordinates,l=L.latLng(y,x);ringe(l);zeige(l.toBounds(430))}
 }
@@ -330,13 +375,13 @@ function formular(typ,geo,o){
   const a=o?.art,opt=x=>`<option${x===a?' selected':''}>${esc(x)}</option>`;
   const arten=typ==='ansitz'?ANSITZ.map(opt).join(''):typ==='ort'?ORT.map(opt).join(''):typ==='weg'?[...new Set([...(a?[a]:[]),...WEG])].map(opt).join(''):typ==='flaeche'?Object.entries(FLAECHE).map(([g,l])=>`<optgroup label="${g}">${Object.keys(l).map(opt).join('')}</optgroup>`).join(''):'';
   const beisp={ansitz:'z. B. Eichenkanzel',ort:'z. B. Alte Suhle',flaeche:'z. B. Hinterer Schlag',weg:'z. B. Kaiserweg',grenze:'z. B. Nordteil'}[typ];
-  blatt(`<form id="fo"><h2>${o?'Bearbeiten':typ==='grenze'?'Grenze speichern':{ansitz:'Neuer Ansitz',flaeche:'Neue Fläche',ort:'Neuer Ort',weg:'Neuer Weg'}[typ]}</h2>
-   ${typ==='grenze'&&!o?`<label class="f">Name des Reviers<input id="f-revier" maxlength="60" value="${esc(daten.name)}"></label>`:''}
-   ${arten?`<label class="f">Art<select id="f-art">${arten}</select></label>`:''}
-   ${typ==='grenze'&&!o?'':`<label class="f">Name oder Spitzname<input id="f-name" maxlength="60" autocomplete="off" placeholder="${beisp}" value="${esc(o?.name)}"></label>`}
+  blatt(`<form id="fo">${fkopf(o?'Bearbeiten':typ==='grenze'?'Grenze speichern':{ansitz:'Neuer Ansitz',flaeche:'Neue Fläche',ort:'Neuer Ort',weg:'Neuer Weg'}[typ])}<div class="gr">
+   ${typ==='grenze'&&!o?`<label class="f"><span>Name des Reviers</span><input id="f-revier" maxlength="60" value="${esc(daten.name)}"></label>`:''}
+   ${arten?`<label class="f"><span>Art</span><select id="f-art">${arten}</select></label>`:''}
+   ${typ==='grenze'&&!o?'':`<label class="f"><span>Name</span><input id="f-name" maxlength="60" autocomplete="off" placeholder="${beisp}" value="${esc(o?.name)}"></label>`}
    ${typ==='flaeche'?`<label class="c"><input type="checkbox" id="f-gatter"${o?.gatter?' checked':''}>Fläche ist eingegattert</label>`:''}
-   <label class="f">Notiz<textarea id="f-notiz" rows="2" maxlength="2000">${esc(o?.notiz)}</textarea></label>
-   <div class="k"><button class="haupt" type="submit">Speichern</button><button type="button" id="ab">Abbrechen</button></div></form>`,
+   <label class="f lang">Notiz<textarea id="f-notiz" rows="2" maxlength="2000">${esc(o?.notiz)}</textarea></label>
+   </div></form>`,
    {ab(){ende();o?waehle(o.id):schliesse()}});
   $('fo').onsubmit=e=>{
     e.preventDefault();const w=i=>$(i)?.value.trim()??'',jetzt=new Date().toISOString();
@@ -443,8 +488,8 @@ async function zeigeKugelfang(id){
   const mh=o.muendung??MUENDUNG[o.art]??2;
   blatt(kopf('Kugelfang im Gelände')+`<p class="warnung"><b>Nur ein Geländehinweis, keine Freigabe für einen Schuss.</b></p><p id="k-stand" class="leise">Gelände wird berechnet …</p>
    <ul class="legende"><li><i style="background:#c8102e"></i>Kein Boden in den 100 m hinter dem Ziel</li><li><i style="background:#ff7a00"></i>Auftreffen unter 5°: Abprallen wahrscheinlich</li><li><i style="background:#ffd600"></i>Auftreffen mit 5 bis 10°: Abprallen möglich</li><li><i style="background:#555"></i>Vom Gelände verdeckt</li><li><i></i>Ohne Farbe: Auftreffen mit mehr als 10°</li></ul>
-   <label class="f">Mündung über Boden in m<input id="k-mh" type="number" inputmode="decimal" min="0.3" max="15" step="0.1" value="${mh}"></label>
-   <p class="leise">Die App kennt weder Bewuchs, Steine, Frost und Wege noch Menschen oder Tiere. Auch ohne Farbe kann ein Geschoss abprallen, und die Schussrichtung bleibt Gefahrenbereich. Entscheide immer vor Ort.</p>`,{zu:()=>waehle(id)});
+   <div class="gr"><label class="f"><span>Mündung über Boden in m</span><input id="k-mh" type="number" inputmode="decimal" min="0.3" max="15" step="0.1" value="${mh}"></label></div>
+   <p class="fuss">Die App kennt weder Bewuchs, Steine, Frost und Wege noch Menschen oder Tiere. Auch ohne Farbe kann ein Geschoss abprallen, und die Schussrichtung bleibt Gefahrenbereich. Entscheide immer vor Ort.</p>`,{zu:()=>waehle(id)});
   $('blatt').classList.add('halb');gewaehlt=id;ringe(l,true);zeige(l.toBounds(430));
   $('k-mh').onchange=e=>{const v=parseFloat(e.target.value.replace(',','.'));if(v>=.3&&v<=15){o.muendung=v;sichere();zeigeKugelfang(id)}};
   const stand=$('k-stand');
@@ -514,8 +559,8 @@ function hotAus(){gHot.clearLayers();$('hot').classList.remove('an');hot=null}
 function zeigeHotspots(wild,saison){
   const arten=['alle','Rehwild','Schwarzwild','Rotwild','Damwild','Muffelwild'];for(const e of daten.ereignisse)if(!arten.includes(e.wildart))arten.push(e.wildart);
   gHot.clearLayers();hot={wild,saison};$('hot').classList.add('an');const r=hotspots(wild,saison),neu=!$('h-wild');
-  blatt(kopf('Hotspots')+`<div class="zwei"><label class="f">Wildart<select id="h-wild">${arten.map(a=>`<option value="${esc(a)}"${a===wild?' selected':''}>${a==='alle'?'Alle':esc(a)}</option>`).join('')}</select></label><label class="f">Jahreszeit<select id="h-sai">${SAISON.map((s,i)=>`<option value="${i}"${i===saison?' selected':''}>${s}</option>`).join('')}</select></label></div>
-   ${r.fehlt?`<p style="margin-top:12px">${r.fehlt}</p>`:`<div class="liste" style="margin-top:8px">${r.top.map((t,i)=>`<button data-h="${i}"><b>${i+1}</b><span style="flex:1">${esc(t.grund||'Lage zwischen mehreren Flächen')}</span></button>`).join('')}</div><p class="leise">Geschätzt aus ${daten.ereignisse.length} ${daten.ereignisse.length===1?'Ereignis':'Ereignissen'} und deinen Flächen. Je mehr du einträgst, desto besser passt es.</p>`}
+  blatt(kopf('Hotspots')+`<div class="gr"><label class="f"><span>Wildart</span><select id="h-wild">${arten.map(a=>`<option value="${esc(a)}"${a===wild?' selected':''}>${a==='alle'?'Alle':esc(a)}</option>`).join('')}</select></label><label class="f"><span>Jahreszeit</span><select id="h-sai">${SAISON.map((s,i)=>`<option value="${i}"${i===saison?' selected':''}>${s}</option>`).join('')}</select></label></div>
+   ${r.fehlt?`<p style="margin-top:12px">${r.fehlt}</p>`:`<div class="liste" style="margin-top:12px">${r.top.map((t,i)=>`<button data-h="${i}"><b>${i+1}</b><span style="flex:1">${esc(t.grund||'Lage zwischen mehreren Flächen')}</span></button>`).join('')}</div><p class="fuss">Geschätzt aus ${daten.ereignisse.length} ${daten.ereignisse.length===1?'Ereignis':'Ereignissen'} und deinen Flächen. Je mehr du einträgst, desto besser passt es.</p>`}
    <div class="k"><button id="h-aus">Hotspots ausblenden</button></div>`,{'h-aus'(){hotAus();schliesse()}});
   $('h-wild').onchange=$('h-sai').onchange=()=>zeigeHotspots($('h-wild').value,+$('h-sai').value);
   $('blatt').classList.add('halb');if(r.fehlt)return;
@@ -600,12 +645,10 @@ async function erkenneWege(){
 function start(m){
   $('blatt').hidden=true;$('meldung').hidden=true;gewaehlt=null;ringe(null);modus=m;
   $('nav').hidden=true;$('leiste').hidden=false;karte.doubleClickZoom.disable();zeichne();
-  setTimeout(()=>karte.invalidateSize({pan:false}));
 }
 function ende(){
   modus=null;gZeich.clearLayers();schreib(KEY+'.entwurf',null);
   $('nav').hidden=false;$('leiste').hidden=true;karte.doubleClickZoom.enable();zeichne();
-  setTimeout(()=>karte.invalidateSize({pan:false}));
 }
 /* Bedienleiste ausblenden, solange das Formular offen ist. Entwurf bleibt erhalten. */
 function leiste(html,ev){const l=$('leiste');l.innerHTML=html;for(const k in ev)if($(k))$(k).onclick=ev[k]}
@@ -615,7 +658,7 @@ function setze(k){
   start({art:'punkt',id:k.id});
   let mk=null;
   const text=()=>leiste(`<p>${mk?'Ziehe das Symbol, bis es genau sitzt.':k.text}</p>
-   <div class="k"><button id="l-ab">Abbrechen</button>${V?'':'<button id="l-hier">Mein Standort</button>'}<button id="l-ok" class="haupt"${mk?'':' disabled'}>${k.knopf||'Weiter'}</button></div>`,
+   <div class="k"><button id="l-ab">Abbrechen</button>${V?'':'<button id="l-hier">Standort</button>'}<button id="l-ok" class="haupt"${mk?'':' disabled'}>${k.knopf||'Weiter'}</button></div>`,
    {'l-ab'(){ende();k.abbruch?.()},'l-ok':()=>k.fertig(punkt(mk.getLatLng())),'l-hier':()=>orte(p=>{if(modus?.auf){modus.auf(p);karte.setView(p,Math.max(karte.getZoom(),17))}})});
   modus.auf=l=>{
     if(mk)mk.setLatLng(l);else{mk=L.marker(l,{icon:k.icon,draggable:true,autoPan:true,zIndexOffset:900}).on('drag',()=>k.ring&&ringe(mk.getLatLng())).addTo(gZeich);text()}
@@ -645,21 +688,21 @@ function setzeE(art,e,von){
 }
 function formularE(art,geo,e,von){
   const st=art==='strecke',hier=L.latLng(geo.coordinates[1],geo.coordinates[0]),wild=st?WILD:KUERZEL;
-  const letzte=daten.ereignisse.filter(x=>x.art===art).pop()?.wildart,w=e?.wildart||(wild[letzte]?letzte:'Rehwild');
+  const letzte=daten.ereignisse.filter(x=>x.art===art&&x.wildart!=='Unbekannt').pop()?.wildart,w=e?.wildart||(wild[letzte]?letzte:'Rehwild');
   const an=daten.objekte.filter(o=>o.typ==='ansitz').map(o=>({o,d:hier.distanceTo([o.geometrie.coordinates[1],o.geometrie.coordinates[0]])})).sort((a,b)=>a.d-b.d);
   const akt=e?.stand?(e.stand.id&&obj(e.stand.id)?e.stand.id:'bleibt'):e?'':von||'',zeit=e?e.zeit||'':lokal(new Date()),ohne=!!e&&!e.zeit;
   const op=(v,t)=>`<option value="${esc(v)}"${v===akt?' selected':''}>${esc(t)}</option>`,gl=['','männlich','weiblich'];
-  blatt(`<form id="fe"><h2>${st?'Wild erlegt':'Wild gesehen'}</h2>
-   <label class="f">Wildart<select id="e-wild">${Object.keys(wild).map(x=>`<option${x===w?' selected':''}>${x}</option>`).join('')}</select></label>
-   <div class="zwei"><label class="f">Anzahl<input id="e-zahl" type="number" inputmode="numeric" min="1" max="500" required value="${+e?.anzahl||1}"></label>
-   <label class="f">Geschlecht<select id="e-ges">${gl.map(x=>`<option value="${x}"${x===(e?.geschlecht||'')?' selected':''}>${x||'nicht bekannt'}</option>`).join('')}</select></label></div>
-   <label class="f">${st?'Erlegt von':'Gesehen von'}<select id="e-stand">${op('','nicht angegeben')}${e?.stand&&akt==='bleibt'?op('bleibt',e.stand.name||'freie Stelle (bleibt)'):''}${an.map(({o,d})=>op(o.id,`${o.name||o.art}, ${meter(d)}`)).join('')}${op('karte','andere Stelle auf der Karte …')}</select></label>
+  blatt(`<form id="fe">${fkopf(st?'Wild erlegt':'Wild gesehen')}<div class="gr">
+   <label class="f"><span>Wildart</span><select id="e-wild">${Object.keys(wild).map(x=>`<option${x===w?' selected':''}>${x}</option>`).join('')}</select></label>
+   <label class="f"><span>Anzahl</span><input id="e-zahl" type="number" inputmode="numeric" min="1" max="500" required value="${+e?.anzahl||1}"></label>
+   <label class="f"><span>Geschlecht</span><select id="e-ges">${gl.map(x=>`<option value="${x}"${x===(e?.geschlecht||'')?' selected':''}>${x||'nicht bekannt'}</option>`).join('')}</select></label>
+   <label class="f"><span>${st?'Erlegt von':'Gesehen von'}</span><select id="e-stand">${op('','nicht angegeben')}${e?.stand&&akt==='bleibt'?op('bleibt',e.stand.name||'freie Stelle (bleibt)'):''}${an.map(({o,d})=>op(o.id,`${o.name||o.art}, ${meter(d)}`)).join('')}${op('karte','andere Stelle auf der Karte …')}</select></label>
    ${st?'':`<fieldset><legend>Wohin ist es gezogen?</legend>${rose('zug',e?.zug??null,'offen')}</fieldset>`}
-   <label class="f">Zeitpunkt<input id="e-zeit" type="datetime-local"${ohne?'':' required'} value="${esc(zeit)}"></label>
-   <div class="zwei"><label class="f">Altersklasse<input id="e-kl" maxlength="40" placeholder="z. B. Überläufer" value="${esc(e?.klasse)}"></label>
-   ${st?`<label class="f">Gewicht in kg<input id="e-kg" type="number" inputmode="decimal" min="0" max="500" step="0.1" value="${esc(e?.gewicht)}"></label>`:''}</div>
-   <label class="f">Notiz<textarea id="e-notiz" rows="2" maxlength="2000">${esc(e?.notiz)}</textarea></label>
-   <div class="k"><button class="haupt" type="submit">Speichern</button><button type="button" id="ab">Abbrechen</button></div></form>`,
+   <label class="f"><span>Zeitpunkt</span><input id="e-zeit" type="datetime-local"${ohne?'':' required'} value="${esc(zeit)}"></label>
+   <label class="f"><span>Altersklasse</span><input id="e-kl" maxlength="40" placeholder="z. B. Überläufer" value="${esc(e?.klasse)}"></label>
+   ${st?`<label class="f"><span>Gewicht in kg</span><input id="e-kg" type="number" inputmode="decimal" min="0" max="500" step="0.1" value="${esc(e?.gewicht)}"></label>`:''}
+   <label class="f lang">Notiz<textarea id="e-notiz" rows="2" maxlength="2000">${esc(e?.notiz)}</textarea></label>
+   </div></form>`,
    {ab(){ende();e?waehleE(e.id):schliesse()}});
   let zeitNeu=!!e;$('e-zeit').onchange=()=>zeitNeu=true;
   $('fe').onsubmit=v=>{
@@ -680,8 +723,8 @@ function waehleE(id){
   z.push([e.geschlecht,e.klasse,e.gewicht?e.gewicht.toLocaleString('de-DE')+' kg':''].filter(Boolean).join(', '));
   if(e.stand)z.push(`${st?'Erlegt':'Gesehen'} von: ${standName(e)}, ${meter(L.latLng(y,x).distanceTo([e.stand.coordinates[1],e.stand.coordinates[0]]))}`);
   if(e.zug!=null)z.push(`Gezogen nach ${HIMMELWORT[sektor(e.zug)]}`);
-  blatt(kopf(`${e.anzahl>1?e.anzahl+'× ':''}${e.wildart} ${st?'erlegt':'gesehen'}`)+`<p class="leise">${esc(zeitText(e.zeit))}</p>${z.filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join('')}${e.notiz?`<p class="notiz">${esc(e.notiz)}</p>`:''}
-   <div class="k"><button id="aendern">Bearbeiten</button><button id="form">Verschieben</button><button id="loesch" class="weg">Löschen</button></div>`,{
+  blatt(kopf(`${e.anzahl>1?e.anzahl+'× ':''}${e.wildart} ${st?'erlegt':'gesehen'}`)+`<p class="leise">${esc(zeitText(e.zeit))}</p>${z.some(Boolean)?`<div class="angaben">${z.filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join('')}</div>`:''}${e.notiz?`<p class="notiz">${esc(e.notiz)}</p>`:''}
+   ${akt('aendern','form','loesch')}`,{
    aendern:()=>formularE(e.art,e.geometrie,e),form:()=>setzeE(e.art,e),
    loesch(){const i=daten.ereignisse.indexOf(e);daten.ereignisse.splice(i,1);sichere();schliesse();melde(`${e.wildart} gelöscht.`,'Rückgängig',()=>{daten.ereignisse.splice(i,0,e);sichere();zeichne()})}});
   const b=L.latLngBounds([[y,x],...(e.stand?[[e.stand.coordinates[1],e.stand.coordinates[0]]]:[])]).pad(.3);
@@ -702,9 +745,9 @@ $('wind').onclick=()=>{
   if(modus)return;
   const w=sicht.wind,von=gewaehlt&&obj(gewaehlt)?.typ==='ansitz'?gewaehlt:null,fertig=()=>von?waehle(von):schliesse();
   blatt(kopf('Wind')+`<p class="leise">${w?esc(`${w.quelle==='vorhersage'?'Wettermodell':'Von dir eingestellt'}, ${zeitText(w.zeit)}${w.boen!=null?`, Böen bis ${w.boen} km/h`:''}`):'Noch kein Wind eingestellt.'}</p>
-   ${V?'':'<button id="w-netz" class="haupt">Aktuellen Wind laden</button><p class="leise">Von Open-Meteo, auf 1 km gerundete Lage wird übertragen. Im Wald und im Tal kann der Wind vor Ort anders stehen.</p>'}
-   <fieldset><legend>Wind kommt aus</legend>${rose('w-von',w?sektor(w.von)*45:-1,'')}</fieldset>
-   ${w?'<div class="k"><button id="w-weg" class="weg">Wind entfernen</button></div>':''}<p class="leise">Tippst du danach einen Ansitz an, zeigt ein blauer Fächer, wohin deine Witterung zieht.</p>`,
+   ${V?'':'<div class="k" style="margin-top:4px"><button id="w-netz" class="haupt">Aktuellen Wind laden</button></div><p class="fuss">Von Open-Meteo, auf 1 km gerundete Lage wird übertragen. Im Wald und im Tal kann der Wind vor Ort anders stehen.</p>'}
+   <div class="gr"><fieldset><legend>Wind kommt aus</legend>${rose('w-von',w?sektor(w.von)*45:-1,'')}</fieldset></div>
+   ${w?'<div class="k"><button id="w-weg" class="weg">Wind entfernen</button></div>':''}<p class="fuss">Tippst du danach einen Ansitz an, zeigt ein blauer Fächer, wohin deine Witterung zieht.</p>`,
    {zu:fertig,'w-weg'(){setzeWind(null);fertig()},async 'w-netz'(){
      const g=daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts),c=g.length?L.latLngBounds(g).getCenter():karte.getCenter(),k=$('w-netz');k.disabled=true;k.textContent='Wird geladen …';
      try{
@@ -723,14 +766,14 @@ function ecken(typ,o,entwurf){ // Polygon zeichnen oder ändern
   const offen=typ==='weg',min=offen?2:3;
   let p=entwurf||(o?pts(o):[]),zu=!!o;const verlauf=[];
   const merke=()=>{verlauf.push(p.map(q=>[...q]));if(verlauf.length>200)verlauf.shift()};
-  const zug=(offen?L.polyline:L.polygon)([],{color:'#ff6a13',weight:3,fill:!offen,fillOpacity:.18,interactive:false});
+  const zug=(offen?L.polyline:L.polygon)([],{color:'#007aff',weight:2.5,fill:!offen,fillOpacity:.18,interactive:false});
   const mal=()=>zug.setLatLngs(p);
   const punktIcon=(k,s)=>L.divIcon({className:'',html:`<div class="${k}" style="width:${s}px;height:${s}px;margin:${(36-s)/2}px"></div>`,iconSize:[36,36]});
   function neu(){
     gZeich.clearLayers();mal();zug.addTo(gZeich);
     p.forEach((q,i)=>{
       let vor;
-      L.marker(q,{icon:punktIcon('ecke',20),draggable:true,autoPan:true,zIndexOffset:900,title:zu?'Ziehen, oder antippen zum Entfernen':'Ziehen zum Verschieben'})
+      L.marker(q,{icon:punktIcon('ecke',18),draggable:true,autoPan:true,zIndexOffset:900,title:zu?'Ziehen, oder antippen zum Entfernen':'Ziehen zum Verschieben'})
        .on('dragstart',()=>{vor=p.map(x=>[...x])}).on('drag',e=>{const l=e.target.getLatLng();p[i]=[l.lat,l.lng];mal()})
        .on('dragend',()=>{verlauf.push(vor);neu()})
        .on('click',()=>{if(!zu&&!offen&&i===0&&p.length>2)return fertig();if(zu){if(p.length>min){merke();p.splice(i,1);neu()}else melde(offen?'Zwei Punkte müssen bleiben.':'Mindestens drei Ecken müssen bleiben.')}}).addTo(gZeich);
@@ -738,7 +781,7 @@ function ecken(typ,o,entwurf){ // Polygon zeichnen oder ändern
         const r=p[(i+1)%p.length],a=karte.latLngToLayerPoint(q),b=karte.latLngToLayerPoint(r);
         if(a.distanceTo(b)<56)return;
         let v2;const ein=l=>p.splice(i+1,0,[l.lat,l.lng]);
-        L.marker([(q[0]+r[0])/2,(q[1]+r[1])/2],{icon:punktIcon('mitte',14),draggable:true,title:'Ziehen fügt eine Ecke ein'})
+        L.marker([(q[0]+r[0])/2,(q[1]+r[1])/2],{icon:punktIcon('mitte',11),draggable:true,title:'Ziehen fügt eine Ecke ein'})
          .on('dragstart',e=>{v2=p.map(x=>[...x]);ein(e.target.getLatLng())}).on('drag',e=>{const l=e.target.getLatLng();p[i+1]=[l.lat,l.lng];mal()})
          .on('dragend',()=>{verlauf.push(v2);neu()}).addTo(gZeich);
       }
@@ -788,23 +831,23 @@ $('gps').onclick=()=>{
 };
 $('suche').onclick=()=>{
   if(modus)return;
-  blatt(kopf('Ort suchen')+`<form id="su"><label class="f">Dorf, Straße oder Gemarkung<input id="s-text" type="search" maxlength="100"></label><div class="k"><button class="haupt">Suchen</button></div></form><div class="liste" id="treffer"></div><p class="leise">Gesucht wird bei OpenStreetMap.</p>`);
+  blatt(kopf('Ort suchen')+`<form id="su"><div class="gr"><label class="f suchf"><input id="s-text" type="search" enterkeyhint="search" maxlength="100" placeholder="Dorf, Straße oder Gemarkung" aria-label="Dorf, Straße oder Gemarkung"></label></div><div class="k"><button class="haupt">Suchen</button></div></form><div class="liste" id="treffer" style="margin-top:12px"></div><p class="fuss">Gesucht wird bei OpenStreetMap.</p>`);
   $('s-text').focus();
   $('su').onsubmit=async e=>{
-    e.preventDefault();const q=$('s-text').value.trim(),t=$('treffer');if(!q)return;t.textContent='Suche läuft …';
+    e.preventDefault();const q=$('s-text').value.trim(),t=$('treffer');if(!q)return;t.innerHTML='<p>Suche läuft …</p>';
     try{
       const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=de&viewbox=10.5,53.1,13.3,50.9&accept-language=de&q='+encodeURIComponent(q));
-      if(!r.ok)throw 0;const a=await r.json();if(!t.isConnected)return;t.textContent=a.length?'':'Nichts gefunden.';
+      if(!r.ok)throw 0;const a=await r.json();if(!t.isConnected)return;t.innerHTML=a.length?'':'<p>Nichts gefunden.</p>';
       for(const x of a){const b=document.createElement('button');b.type='button';b.textContent=x.display_name;b.onclick=()=>{schliesse();karte.setView([+x.lat,+x.lon],15)};t.append(b)}
-    }catch{t.textContent='Die Suche ist gerade nicht erreichbar. Du kannst die Karte auch von Hand verschieben.'}
+    }catch{t.innerHTML='<p>Die Suche ist gerade nicht erreichbar. Du kannst die Karte auch von Hand verschieben.</p>'}
   };
 };
 $('ebenen').onclick=()=>{
   if(modus)return;
-  blatt(kopf('Kartenansicht')+`<h3>Hintergrund</h3>${Object.entries(GRUND).map(([k,[n]])=>`<label class="c"><input type="radio" name="g" value="${k}"${k===grund?' checked':''}>${n}</label>`).join('')}
-   ${OFFLINE?'<h3>Ohne Empfang</h3><p class="leise" id="o-text">Speichert Karte und Höhen vom Revier und 500 m drumherum auf diesem Gerät.</p><button id="o-los">Karte offline speichern</button>':''}
-   <h3>Anzeigen</h3><label class="c"><input type="checkbox" id="e-fl"${sicht.flaechen!==false?' checked':''}>Flächen</label><label class="c"><input type="checkbox" id="e-we"${sicht.wege!==false?' checked':''}>Wege</label>${V?'':`<label class="c"><input type="checkbox" id="e-ho"${sicht.hoehe?' checked':''}>Höhenkarte mit Höhenlinien</label>`}<label class="c"><input type="checkbox" id="e-na"${sicht.namen!==false?' checked':''}>Namen</label><label class="c"><input type="checkbox" id="e-sichtung"${sicht.sichtung!==false?' checked':''}>Sichtungen</label><label class="c"><input type="checkbox" id="e-strecke"${sicht.strecke!==false?' checked':''}>Strecke</label>
-   <label class="f">Zeitraum der Ereignisse<select id="e-zr">${[['alle','Alle'],['jahr','Laufendes Jagdjahr'],['30','Letzte 30 Tage']].map(([k,t])=>`<option value="${k}"${k===(sicht.zeitraum||'alle')?' selected':''}>${t}</option>`).join('')}</select></label>`,{'o-los':offlineLaden});
+  blatt(kopf('Kartenansicht')+`<div class="seg" style="margin-top:8px">${Object.entries(GRUND).map(([k,[n]])=>`<label><input type="radio" name="g" value="${k}"${k===grund?' checked':''}>${n}</label>`).join('')}</div>
+   <h3>Anzeigen</h3><div class="gr">${[['ho','Höhenkarte',sicht.hoehe],['fl','Flächen',sicht.flaechen!==false],['we','Wege',sicht.wege!==false],['na','Namen',sicht.namen!==false],['sichtung','Sichtungen',sicht.sichtung!==false],['strecke','Strecke',sicht.strecke!==false]].filter(x=>!V||x[0]!=='ho').map(([k,t,a])=>`<label class="c"><input type="checkbox" id="e-${k}"${a?' checked':''}>${t}</label>`).join('')}
+   <label class="f"><span>Zeitraum</span><select id="e-zr">${[['alle','Alle Ereignisse'],['jahr','Laufendes Jagdjahr'],['30','Letzte 30 Tage']].map(([k,t])=>`<option value="${k}"${k===(sicht.zeitraum||'alle')?' selected':''}>${t}</option>`).join('')}</select></label></div>
+   ${OFFLINE?'<h3>Ohne Empfang</h3><div class="liste"><button id="o-los" class="zeile">Karte offline speichern</button></div><p class="fuss" id="o-text">Speichert Karte und Höhen vom Revier und 500 m drumherum. Das Luftbild braucht immer Empfang.</p>':''}`,{'o-los':offlineLaden});
   $('blatt').onchange=e=>{
     if(e.target.name==='g'){karte.removeLayer(GRUND[grund][1]);grund=sicht.grund=e.target.value;GRUND[grund][1].addTo(karte)}
     if(e.target.id==='e-fl')sicht.flaechen=e.target.checked;
@@ -842,12 +885,12 @@ const hoeheZeigen=()=>!V&&sicht.hoehe?gelaende.addTo(karte):gelaende.remove();
 const namen=()=>karte.getContainer().classList.toggle('ohnenamen',sicht.namen===false);
 $('menue').onclick=()=>{
   if(modus)return melde('Bitte erst die Zeichnung fertigstellen oder abbrechen.');
-  const l=daten.objekte.filter(o=>o.typ!=='grenze'&&(o.typ!=='weg'||o.name)).sort((a,b)=>a.typ.localeCompare(b.typ)||(a.name||a.art).localeCompare(b.name||b.art,'de'));
-  blatt(kopf('Revier')+`<label class="f">Name des Reviers<input id="m-name" maxlength="60" value="${esc(daten.name)}"></label>
+  const l=daten.objekte.filter(o=>o.typ!=='grenze'&&(o.typ!=='weg'||o.name)).sort((a,b)=>a.typ.localeCompare(b.typ)||(a.name||a.art).localeCompare(b.name||b.art,'de',{numeric:true}));
+  blatt(kopf('Revier')+`<div class="gr"><label class="f"><span>Name</span><input id="m-name" maxlength="60" value="${esc(daten.name)}"></label></div>
    <h3>Einträge</h3><div class="liste">${l.map(o=>`<button data-id="${esc(o.id)}">${esc(o.name||o.art)}<span>${esc(WORT[o.typ])}</span></button>`).join('')||'<p class="leise">Noch nichts eingezeichnet.</p>'}</div>
-   <h3>Wege</h3><p class="leise">Übernimmt Straßen und Waldwege im Revier aus der amtlichen Karte. Wege, die du benannt oder geändert hast, bleiben erhalten.</p><div class="k"><button id="m-wege">Wege erkennen</button><button id="m-weg">Weg einzeichnen</button></div>
+   <h3>Wege</h3><div class="liste"><button id="m-wege" class="zeile">Wege automatisch erkennen</button><button id="m-weg" class="zeile">Weg selbst einzeichnen</button></div><p class="fuss">Übernimmt Straßen und Waldwege aus der amtlichen Karte. Wege, die du benannt oder geändert hast, bleiben erhalten.</p>
    <h3>Sichtungen und Strecke</h3><div class="liste">${[...daten.ereignisse].sort((a,b)=>(b.zeit||'').localeCompare(a.zeit||'')).map(e=>`<button data-e="${esc(e.id)}">${e.anzahl>1?+e.anzahl+'× ':''}${esc(e.wildart)} ${e.art==='strecke'?'erlegt':'gesehen'}<span>${e.zeit?esc(new Date(e.zeit).toLocaleDateString('de-DE')):'ohne Datum'}</span></button>`).join('')||'<p class="leise">Noch nichts eingetragen.</p>'}</div>
-   <h3>Sicherung</h3><p class="leise">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei.</p><div class="k"><button id="aus">Sicherung speichern</button><button id="ein">Sicherung laden</button></div><input type="file" id="datei" accept=".json,application/json" hidden>`,
+   <h3>Sicherung</h3><div class="liste"><button id="aus" class="zeile">Sicherung speichern</button><button id="ein" class="zeile">Datei laden</button></div><p class="fuss">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei.</p><input type="file" id="datei" accept=".json,application/json" hidden>`,
    {'m-wege':erkenneWege,'m-weg':()=>ecken('weg'),aus:exportiere,ein:()=>$('datei').click()});
   $('m-name').onchange=e=>{daten.name=e.target.value.trim()||'Mein Revier';sichere();zeichne()};
   $('blatt').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=obj(b.dataset.id);waehle(o.id);if(o.typ!=='ansitz')zeige(o.typ==='weg'?L.latLngBounds(linPts(o)):o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(ringPts(o)))});
@@ -879,7 +922,7 @@ function ueberblick(){
   const p=daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts);
   if(p.length)zeige(L.latLngBounds(p));else if(sicht.mitte)karte.setView(sicht.mitte.slice(0,2),sicht.mitte[2]);else karte.setView([51.95,11.7],8);
 }
-if(V){for(const i of ['gps','suche'])$(i).hidden=true;$('ebenen').style.top='12px';karte.setMaxBounds(L.latLngBounds(V.rahmen));karte.setMinZoom(13.5)}
+if(V){for(const i of ['gps','suche'])$(i).hidden=true;karte.setMaxBounds(L.latLngBounds(V.rahmen));karte.setMinZoom(13.5)}
 if(Array.isArray(sicht.mitte)&&sicht.mitte.every(zahl)&&sicht.mitte.length===3)karte.setView(sicht.mitte.slice(0,2),sicht.mitte[2]);else ueberblick();
 labels();namen();hoeheZeigen();zeichne();
 {let e=null;try{e=JSON.parse(lies(KEY+'.entwurf'))}catch{}
