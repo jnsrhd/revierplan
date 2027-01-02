@@ -227,7 +227,8 @@ function uebernimm(erg){
   if(!frei.length)return info('Keine neuen Flächen','Dein Revier ist schon vollständig eingeteilt.');
   const zahl=([a,b])=>[+b.toFixed(7),+a.toFixed(7)],id=Date.now().toString(36);
   const neu=frei.map((x,i)=>({id:`v${id}-${i}`,typ:'flaeche',art:x.art,name:'',notiz:'',gatter:false,quelle:'vorschlag',von:'ich',angelegt:jetzt,geaendert:jetzt,geometrie:{type:'Polygon',coordinates:[[...x.ring,x.ring[0]].map(zahl)]}}));
-  d.objekte=[...bleibt.filter(o=>o.typ==='grenze'),...neu,...bleibt.filter(o=>o.typ!=='grenze')];speichere(d,erg,`${neu.length} Flächen übernommen`,vorher);
+  d.objekte=[...bleibt.filter(o=>o.typ==='grenze'),...neu,...bleibt.filter(o=>o.typ!=='grenze')];const da=new Set(neu);let z=0;d.objekte=Flaechen.anWegen(d.objekte,()=>`v${id}-w${z++}`,o=>da.has(o)).objekte; // Wege teilen auch Vorschläge
+  speichere(d,erg,`${d.objekte.length-bleibt.length} Flächen übernommen`,vorher);
 }
 function entferne(erg){const vorher=localStorage.getItem(KEY),d=lies();if(!d)return;const n=d.objekte.length;d.objekte=d.objekte.filter(o=>!offen(o));speichere(d,erg,`${n-d.objekte.length} Vorschläge entfernt`,vorher)}
 

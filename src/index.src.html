@@ -331,6 +331,52 @@ function bereinige(){
   const rest=ueberlappungen(),name=o=>`„${o.name||o.art}“`; // deckungsgleiche Flächen: nie von selbst löschen
   sichere();schliesse();melde(rest.length?`${name(rest[0][0])} und ${name(rest[0][1])} liegen genau übereinander. Bitte lösche eine davon.`:`${n} ${n===1?'Überlappung':'Überlappungen'} bereinigt.`,'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()});
 }
+/* Wege und durchgehende Schneisen teilen Flächen. alt: Stand des Wegs vor einer Änderung, seine Teilung wird zuerst aufgehoben */
+function teileAnWegen(nur,weg,alt){
+  if(alt)daten.objekte=Flaechen.ohneTeilung(daten.objekte,alt,neuId);
+  const e=Flaechen.anWegen(daten.objekte,neuId,nur,weg);daten.objekte=e.objekte;return e.n;
+}
+const teilText=n=>n===1?'Eine Fläche wurde an Wegen geteilt.':`${n} Flächen wurden an Wegen geteilt.`;
+function meldeTeilung(text,vorher,n){ // „Nicht teilen“ stellt die Flächen wieder her und merkt sich das
+  const weg=new Set(vorher.filter(o=>!daten.objekte.includes(o)));
+  melde(`${text} ${teilText(n)}`.trim(),'Nicht teilen',()=>{daten.objekte=vorher.map(o=>weg.has(o)&&istFlaeche(o)?{...o,ganz:true}:o);sichere();schliesse()});
+}
+/* ---------- Leere Stellen füllen, Lücken schließen ---------- */
+const MUSTER={color:'#ff2d55',weight:2,dashArray:'5 5',fillColor:'#ff2d55',fillOpacity:.28,interactive:false};
+function zeigeStellen(l){fangBild?.remove();fangBild=L.layerGroup(l.map(e=>L.polygon(e.ring?[e.ring,...e.loecher]:e,MUSTER))).addTo(karte)}
+function fuelleWahl(){
+  if(!daten.objekte.some(o=>o.typ==='grenze'))return melde('Zeichne zuerst die Reviergrenze ein.');
+  const l=Flaechen.leer(daten.objekte,100);if(!l.length){schliesse();return melde('Im Revier gibt es keine leeren Flächen.')}
+  blatt(kopf('Leere Flächen',vonListe)+`<p>Tippe auf der Karte auf eine rot markierte Stelle, um sie zu füllen.</p><div class="liste" style="margin-top:12px">${l.slice(0,30).map((r,i)=>`<button data-l="${i}">Leere Fläche<span>${ha(hektar(r))}</span></button>`).join('')}</div>`);
+  const b=$('blatt');b.classList.add('halb');zeigeStellen(l);zeige(L.latLngBounds(l.flat()));
+  b.querySelectorAll('[data-l]').forEach(k=>k.onclick=()=>fuelle(l[k.dataset.l]));
+  fangTipp=q=>{const r=l.filter(r=>drin(r,q.lng,q.lat)).pop();r?fuelle(r):melde('Hier ist nichts leer. Tippe auf eine rot markierte Stelle.')};
+}
+function fuelle(r){ // eine leere Stelle als neue Fläche anlegen oder einem Nachbarn geben
+  const a=Flaechen.anlieger(r,daten.objekte),hier=a.filter(e=>e.frei>1),z=(hier.length?hier:a).slice(0,6);
+  gewaehlt=null;ringe(null);zeichne();
+  blatt(kopf('Leere Fläche')+`<p class="leise">${ha(hektar(r))}</p><div class="k"><button id="l-neu" class="haupt">Neue Fläche anlegen</button></div>${z.length?`<h3>${hier.length?'Zu einer Nachbarfläche hinzufügen':'Zur Fläche jenseits des Wegs hinzufügen'}</h3><div class="liste">${z.map((e,i)=>`<button data-z="${i}">${esc(e.o.name||e.o.art)}<span>${ha(hektar(ringPts(e.o)))}</span></button>`).join('')}</div>`:''}`,
+   {'l-neu':()=>{$('blatt').hidden=true;start({art:'fuellen'});$('leiste').hidden=true;L.polygon(r,MUSTER).addTo(gZeich);formular('flaeche',polygon(r))}});
+  $('blatt').classList.add('halb');zeigeStellen([r]);zeige(L.latLngBounds(r).pad(.4));
+  $('blatt').querySelectorAll('[data-z]').forEach(k=>k.onclick=()=>{
+    const e=z[k.dataset.z],o=obj(e.o.id),v=o&&Flaechen.vereine(ringPts(o),r);if(!v)return melde('Diese Fläche lässt sich hier nicht erweitern.');
+    const alt=daten.objekte;daten.objekte=alt.map(q=>q===o?{...o,geometrie:polygon(v),geaendert:new Date().toISOString(),...(hier.length?{}:{ganz:true})}:q);ordne(o.id,true);
+    sichere();schliesse();melde(`„${o.name||o.art}“ erweitert.`,'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()});
+  });
+}
+function lueckenBlatt(br=10){
+  if(!daten.objekte.some(o=>o.typ==='grenze'))return melde('Zeichne zuerst die Reviergrenze ein.');
+  const alt=daten.objekte,l=Flaechen.schmal(alt,br).filter(e=>Flaechen.m2(e.ring)>5),e=l.length?Flaechen.schliesse(alt,br):null,m=e?Math.max(0,e.m2-e.rest):0,neu=!$('lu-b');
+  blatt(kopf('Schmale Lücken',true)+`<h3>Lücken schließen bis zu einer Breite von</h3><div class="seg" id="lu-b">${[5,10,20].map(b=>`<label><input type="radio" name="lu" value="${b}"${b===br?' checked':''}>${b} m</label>`).join('')}</div>
+   <p style="margin-top:12px">${l.length?`${l.length} ${l.length===1?'Lücke':'Lücken'}, zusammen ${Math.round(m).toLocaleString('de-DE')} m². Auf der Karte rot markiert.`:'So schmale Lücken gibt es nicht.'}</p><div class="k"><button id="lu-los" class="haupt"${l.length?'':' disabled'}>Schließen</button></div>
+   <p class="fuss">Jede Lücke geht an die Fläche, die am längsten daran grenzt. An Wegen wächst jede Seite nur bis zum Weg. Auch der Streifen bis zur Reviergrenze zählt dazu.</p>`,
+   {rueck:()=>liste('flaechen'),'lu-los'(){const t=new Date().toISOString();daten.objekte=e.objekte.map((o,i)=>alt[i]===o||istVorschlag(o)?o:{...o,geaendert:t});
+     sichere();schliesse();melde(`${l.length} ${l.length===1?'Lücke':'Lücken'} geschlossen.`,'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()})}});
+  $('blatt').classList.add('halb');zeigeStellen(l);if(l.length&&neu)zeige(L.latLngBounds(l.flatMap(x=>x.ring)));
+  document.querySelectorAll('[name=lu]').forEach(i=>i.onchange=()=>lueckenBlatt(+i.value));
+}
+const nochTeilbar=()=>Flaechen.anWegen(daten.objekte,neuId).n;
+function teileAlle(){const alt=daten.objekte,n=teileAnWegen();sichere();schliesse();n?meldeTeilung('',alt,n):melde('Alle Flächen sind schon an den Wegen geteilt.')}
 const nachbarText=n=>n===1?'Eine Nachbarfläche wurde angepasst.':`${n} Nachbarflächen wurden angepasst.`;
 function zeichne(){
   gObj.clearLayers();
@@ -454,7 +500,7 @@ function waehle(id){
    form:()=>pkt?setzeObjekt(o.typ,o):ecken(o.typ,o),
    halb:()=>teileFlaeche(o),eins:()=>vereineFlaeche(o),
    teil:()=>ecken('grenze'),fang:()=>zeigeKugelfang(id),hier:neuesEreignis,
-   loesch(){const i=daten.objekte.indexOf(o);daten.objekte.splice(i,1);sichere();schliesse();melde(`„${name}“ gelöscht.`,'Rückgängig',()=>{daten.objekte.splice(i,0,o);sichere();zeichne()})}});
+   loesch(){const alt=daten.objekte;daten.objekte=alt.filter(q=>q!==o);if(o.typ==='weg')daten.objekte=Flaechen.ohneTeilung(daten.objekte,o,neuId);sichere();schliesse();melde(`„${name}“ gelöscht.`,'Rückgängig',()=>{daten.objekte=alt;sichere();zeichne()})}});
   if(o.typ==='ansitz'){
     const v=daten.ereignisse.filter(e=>e.stand?.id===o.id),zs=v.filter(e=>e.art==='sichtung').length,zt=v.length-zs,t=[];
     if(v.length)t.push(`Von hier: ${zs} ${zs===1?'Sichtung':'Sichtungen'}, ${zt} erlegt.`);
@@ -484,9 +530,13 @@ function formular(typ,geo,o,art){
     if(typ==='weg'){if(n.art==='Schneise'){n.breite=Math.min(60,Math.max(1,+$('f-breite').value||6));n.geplant=$('f-geplant').checked}else{delete n.breite;delete n.geplant}}
     if($('f-revier'))daten.name=w('f-revier')||'Mein Revier';
     const alt=daten.objekte;daten.objekte=o?alt.map(x=>x.id===o.id?n:x):[...alt,n];
-    const z=!o&&typ==='flaeche'?ordne(n.id):0;
+    const z=!o&&typ==='flaeche'?ordne(n.id):0,t2=!o&&typ==='flaeche'?teileAnWegen(x=>!alt.includes(x)):0;
+    if(typ==='weg'&&(!o||o.art!==n.art&&(o.art==='Schneise'||n.art==='Schneise')||!!o.geplant!==!!n.geplant)){
+      if(o)daten.objekte=Flaechen.ohneTeilung(daten.objekte,o,neuId);const vor=daten.objekte,k=teileAnWegen(undefined,n);
+      if(k){sichere();ende();schliesse();return meldeTeilung(`${n.name||n.art} gespeichert.`,vor,k)}
+    }
     sichere();ende();
-    if(typ==='ansitz')waehle(n.id);else{schliesse();const t=`${n.name||n.art||WORT[typ]} gespeichert.`;z?melde(t+' '+nachbarText(z),'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()}):melde(t)}
+    if(typ==='ansitz')waehle(n.id);else{schliesse();const t=`${n.name||n.art||WORT[typ]} gespeichert.`;z||t2?melde([t,z&&nachbarText(z),t2&&'Die Fläche wurde an Wegen geteilt.'].filter(Boolean).join(' '),'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()}):melde(t)}
   };
 }
 
@@ -757,8 +807,8 @@ async function erkenneWege(){
     let l=0;for(let i=1;i<w.g.length;i++)l+=L.latLng(w.g[i-1]).distanceTo(w.g[i]);if(l<30)return false;
     return !eigene.some(p=>w.g.filter(q=>nah(q,p,false,12)).length>=.6*w.g.length); // schon bearbeitet: nicht doppelt anlegen
   }).map(w=>({id:neuId(),typ:'weg',art:w.art,name:w.name,notiz:'',quelle:'karte',von:'ich',angelegt:t,geaendert:t,geometrie:linie(w.g)}));
-  daten.objekte=[...bleibt,...neu];sicht.wege=true;merkeSicht();sichere();schliesse();ueberblick();
-  melde(`${neu.length} Wege erkannt. Tippe einen an, um ihn zu benennen.`,'Rückgängig',()=>{daten.objekte=alt;sichere();zeichne()});
+  daten.objekte=[...bleibt,...neu];const gt=teileAnWegen();sicht.wege=true;merkeSicht();sichere();schliesse();ueberblick();
+  melde(`${neu.length} Wege erkannt. ${gt?teilText(gt):'Tippe einen an, um ihn zu benennen.'}`,'Rückgängig',()=>{daten.objekte=alt;sichere();zeichne()});
 }
 
 /* ---------- Einzeichnen ---------- */
@@ -894,7 +944,10 @@ function ecken(typ,o,entwurf,x3={}){ // Polygon oder Linie zeichnen oder ändern
   const zug=(offen?L.polyline:L.polygon)([],{color:'#007aff',weight:2.5,fill:!offen,fillOpacity:.18,interactive:false}),nbBild=new Map();
   const mal=()=>{zug.setLatLngs(p);for(const [i,l] of nbBild)l.setLatLngs(nb.get(i))};
   const punktIcon=(k,s)=>L.divIcon({className:'',html:`<div class="${k}" style="width:${s}px;height:${s}px;margin:${(36-s)/2}px"></div>`,iconSize:[36,36]});
-  const glieder=q=>[...nb.values()].flatMap(r=>r.flatMap((v,j)=>gleich(v,q)?[[r,j]]:[])); // dieselbe Ecke bei den Nachbarn
+  const wege=fl&&o?Flaechen.wegLinien(daten.objekte):[],amWeg=(a,b)=>Flaechen.aufWeg(a,b,wege);
+  const glieder=i=>{ // dieselbe Ecke bei den Nachbarn, die mitwandern. Über einen Weg hinweg wandert niemand mit
+    const q=p[i],um=[p[(i+p.length-1)%p.length],p[(i+1)%p.length]].filter(v=>!amWeg(q,v)),amRand=um.length<2;
+    return [...nb.values()].flatMap(r=>r.flatMap((v,j)=>gleich(v,q)&&(!amRand||um.some(u=>gleich(r[(j+1)%r.length],u)||gleich(r[(j+r.length-1)%r.length],u)))?[[r,j]]:[]))};
   const neben=(r,a,b)=>r.findIndex((v,j)=>{const w=r[(j+1)%r.length];return gleich(v,a)&&gleich(w,b)||gleich(v,b)&&gleich(w,a)}); // Kante a-b im Ring
   function rasten(eigen){ // Einrasten an Ecken und Kanten anderer Flächen und der Grenze. eigen: Ecken, die gerade mitwandern
     if(!fl)return l=>[l.lat,l.lng];
@@ -914,11 +967,11 @@ function ecken(typ,o,entwurf,x3={}){ // Polygon oder Linie zeichnen oder ändern
     p.forEach((q,i)=>{
       let vor,mit,rast;const setz=(l,j)=>{const z=rast(l);p[j]=z;for(const [r,k] of mit)r[k]=z;mal()};
       L.marker(q,{icon:punktIcon('ecke',18),draggable:true,autoPan:true,zIndexOffset:900,title:zu?'Ziehen, oder antippen zum Entfernen':'Ziehen zum Verschieben'})
-       .on('dragstart',()=>{vor=stand();mit=glieder(p[i]);rast=rasten([p[i]])}).on('drag',e=>setz(e.target.getLatLng(),i))
+       .on('dragstart',()=>{vor=stand();mit=glieder(i);rast=rasten([p[i]])}).on('drag',e=>setz(e.target.getLatLng(),i))
        .on('dragend',()=>{merke(vor);neu()})
        .on('click',()=>{if(!zu&&!offen&&i===0&&p.length>2)return fertig();if(zu){
          if(p.length<=min)return melde(offen?'Zwei Punkte müssen bleiben.':'Mindestens drei Ecken müssen bleiben.');
-         const a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length],m=glieder(p[i]);
+         const a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length],m=glieder(i);
          if(m.some(([r,j])=>{const u=r[(j+r.length-1)%r.length],w=r[(j+1)%r.length];return r.length<4||!(gleich(u,a)&&gleich(w,b)||gleich(u,b)&&gleich(w,a))}))return melde('Hier treffen mehrere Flächen aufeinander. Diese Ecke lässt sich nur verschieben.');
          merke();for(const [r,j] of m)r.splice(j,1);p.splice(i,1);neu()}}).addTo(gZeich);
       if(p.length>1&&(i<p.length-1||!offen&&p.length>2)){ // Griff in der Seitenmitte fügt eine Ecke ein
@@ -926,7 +979,7 @@ function ecken(typ,o,entwurf,x3={}){ // Polygon oder Linie zeichnen oder ändern
         if(a.distanceTo(b)<56)return;
         L.marker([(q[0]+w[0])/2,(q[1]+w[1])/2],{icon:punktIcon('mitte',11),draggable:true,title:'Ziehen fügt eine Ecke ein'})
          .on('dragstart',e=>{vor=stand();const l=e.target.getLatLng(),z=[l.lat,l.lng];mit=[];
-           for(const r of nb.values()){const j=neben(r,p[i],p[(i+1)%p.length]);if(j>=0){r.splice(j+1,0,z);mit.push([r,j+1])}}
+           if(!amWeg(p[i],p[(i+1)%p.length]))for(const r of nb.values()){const j=neben(r,p[i],p[(i+1)%p.length]);if(j>=0){r.splice(j+1,0,z);mit.push([r,j+1])}}
            p.splice(i+1,0,z);rast=mit.length?l=>[l.lat,l.lng]:rasten([z])}).on('drag',e=>setz(e.target.getLatLng(),i+1))
          .on('dragend',()=>{merke(vor);neu()}).addTo(gZeich);
       }
@@ -934,7 +987,7 @@ function ecken(typ,o,entwurf,x3={}){ // Polygon oder Linie zeichnen oder ändern
     const ge=geaendert();
     if(!x3.dann&&!schreib(KEY+'.entwurf',p.length?JSON.stringify({typ,id:o?.id,p,art:x3.art,nb:ge.length?ge:undefined}):null))speicherOk=false;
     const x=!offen&&p.length>3&&kreuzt(p),y=!x&&ge.some(([,r])=>r.length>3&&kreuzt(r));
-    leiste(`<p>${offen?p.length>1?`<b>${meter(laenge(p))}</b>. `:'':p.length>2?`<b>${ha(hektar(p))}</b>. `:''}${x?'<span class="warn">Die Linien kreuzen sich. Bitte eine Ecke verschieben.</span>':y?'<span class="warn">So kreuzt sich die Nachbarfläche. Bitte die Ecke zurückziehen.</span>':zu?`Ecken ziehen. Kleine Punkte fügen Ecken ein, Antippen entfernt eine Ecke.${nb.size?' Nachbarflächen wandern mit.':''}`:p.length<min?offen?x3.text||(x3.art==='Schneise'?'Tippe die Mitte der Schneise Punkt für Punkt an.':'Tippe den Weg Punkt für Punkt an.'):`Tippe die Ecken ${typ==='grenze'?'der Reviergrenze':'der Fläche'} der Reihe nach an.`:offen?'Weitere Punkte antippen oder fertigstellen.':'Weitere Ecken antippen oder fertigstellen.'}</p>
+    leiste(`<p>${offen?p.length>1?`<b>${meter(laenge(p))}</b>. `:'':p.length>2?`<b>${ha(hektar(p))}</b>. `:''}${x?'<span class="warn">Die Linien kreuzen sich. Bitte eine Ecke verschieben.</span>':y?'<span class="warn">So kreuzt sich die Nachbarfläche. Bitte die Ecke zurückziehen.</span>':zu?`Ecken ziehen. Kleine Punkte fügen Ecken ein, Antippen entfernt eine Ecke.${nb.size?' Nachbarflächen wandern mit, außer über Wege hinweg.':''}`:p.length<min?offen?x3.text||(x3.art==='Schneise'?'Tippe die Mitte der Schneise Punkt für Punkt an.':'Tippe den Weg Punkt für Punkt an.'):`Tippe die Ecken ${typ==='grenze'?'der Reviergrenze':'der Fläche'} der Reihe nach an.`:offen?'Weitere Punkte antippen oder fertigstellen.':'Weitere Ecken antippen oder fertigstellen.'}</p>
      <div class="k"><button id="l-ab">Abbrechen</button><button id="l-zur"${verlauf.length||!zu&&p.length?'':' disabled'}>Zurück</button><button id="l-ok" class="haupt"${p.length<min||x||y?' disabled':''}>Fertig</button></div>`,
      {'l-ab':()=>{const q=p,war=p.length>2;ende();if(x3.ab)x3.ab();else if(o)waehle(o.id);else if(war)melde('Zeichnung verworfen.','Weiterzeichnen',()=>ecken(typ,null,q,x3))},'l-zur'(){const s=verlauf.pop();if(s){p=s.p;nb=s.nb}else p=p.slice(0,-1);neu()},'l-ok':fertig});
   }
@@ -943,10 +996,15 @@ function ecken(typ,o,entwurf,x3={}){ // Polygon oder Linie zeichnen oder ändern
     if(x3.dann){const q=p;ende();return x3.dann(q)}
     const g=offen?linie(p):polygon(p);
     if(o){
-      const alt=daten.objekte,t=new Date().toISOString(),ge=new Map(geaendert());
+      const alt=daten.objekte,t=new Date().toISOString(),ge=new Map(geaendert()),vorher=fl?pts(o):null;
       daten.objekte=alt.map(q=>q.id===o.id?{...q,geometrie:g,geaendert:t}:ge.has(q.id)?{...q,geometrie:polygon(ge.get(q.id)),geaendert:t}:q);
       if(fl)ordne(o.id);const z=fl?alt.filter(q=>q.id!==o.id&&istFlaeche(q)&&obj(q.id)!==q).length:0;
-      sichere();ende();waehle(o.id);if(z)melde(nachbarText(z),'Rückgängig',()=>{daten.objekte=alt;sichere();waehle(o.id)});
+      if(offen){daten.objekte=Flaechen.ohneTeilung(daten.objekte,o,neuId);const vor=daten.objekte,k=teileAnWegen(undefined,obj(o.id));if(k){sichere();ende();waehle(o.id);return meldeTeilung('',vor,k)}}
+      const k=fl?teileAnWegen(q=>!alt.includes(q)):0;
+      sichere();ende();waehle(o.id);
+      const neuLeer=fl?Flaechen.leer(daten.objekte,100).find(r=>Flaechen.schnitt(r,vorher)>100):null;
+      if(neuLeer)return melde('Hier ist eine leere Fläche entstanden.','Füllen',()=>fuelle(neuLeer));
+      if(z||k)melde([z&&nachbarText(z),k&&teilText(k)].filter(Boolean).join(' '),'Rückgängig',()=>{daten.objekte=alt;sichere();waehle(o.id)});
     }else{modus.auf=null;modus.neu=null;gZeich.eachLayer(l=>{if(l!==zug)gZeich.removeLayer(l)});$('leiste').hidden=true;formular(typ,g,null,x3.art)}
   }
   modus.auf=l=>{if(!zu){const q=rasten([])(l);if(p.length&&gleich(q,p.at(-1)))return;merke();p.push(q);neu()}};
@@ -964,7 +1022,7 @@ function teileFlaeche(o){
   const nochmal=()=>waehle(o.id);
   ecken('weg',null,null,{text:'Zeichne eine Linie quer durch die Fläche. Beginne und ende außerhalb.',ab:nochmal,dann:p=>werkzeug().then(E=>{
     const r=E.teile(ringPts(o),p),t=new Date().toISOString();if(!r||r.some(q=>q.length<3||hektar(q)<.001)){nochmal();return melde('Die Linie muss die Fläche genau einmal durchqueren.')}
-    const inn=new Set((inselKarte().get(o.id)||[]).map(q=>q.id)),n=r.map((q,i)=>({...o,id:i?neuId():o.id,name:i?'':o.name,geometrie:polygon(q),geaendert:t}));
+    const inn=new Set((inselKarte().get(o.id)||[]).map(q=>q.id)),n=r.map((q,i)=>({...o,id:i?neuId():o.id,name:i?'':o.name,geometrie:polygon(q),geaendert:t,stamm:undefined}));
     tausche([o],n,'Fläche geteilt.',()=>{if(inn.size)n.forEach(q=>ordne(q.id,true,k=>inn.has(k.id)))});
   }).catch(()=>{})});
 }
@@ -973,7 +1031,7 @@ function vereineFlaeche(o){
   leiste('<p>Tippe die Nachbarfläche an, die dazukommen soll.</p><div class="k"><button id="l-ab">Abbrechen</button></div>',{'l-ab'(){ende();waehle(o.id)}});
   modus.auf=l=>{const n=daten.objekte.filter(q=>q.typ==='flaeche'&&q!==o&&drin(ringPts(q),l.lng,l.lat)).pop();if(!n)return melde('Hier liegt keine andere Fläche.');if(fest(n))return melde('Flächen aus einem Nachbarrevier lassen sich nicht vereinen.');
     const fertig=(r,grob)=>{if(!r)return melde('Die Flächen berühren sich nicht.');
-      ende();tausche([o,n],[{...o,notiz:[o.notiz,n.notiz].filter(Boolean).join('\n'),geometrie:polygon(r),geaendert:new Date().toISOString()}],`Flächen vereint zu „${o.name||o.art}“.`,()=>grob&&ordne(o.id,true))};
+      ende();tausche([o,n],[{...o,notiz:[o.notiz,n.notiz].filter(Boolean).join('\n'),ganz:true,geometrie:polygon(r),geaendert:new Date().toISOString()}],`Flächen vereint zu „${o.name||o.art}“.`,()=>grob&&ordne(o.id,true))};
     const r=Flaechen.vereine(ringPts(o),ringPts(n));if(r)return fertig(r);
     werkzeug().then(E=>fertig(E.vereine(ringPts(o),ringPts(n)),true)).catch(()=>{})};
 }
@@ -1107,9 +1165,10 @@ function liste(art){
   }else if(art==='flaechen'){
     titel='Flächen';const l=w('flaeche'),n=ueberlappungen().length,ik=inselKarte(),u=o=>ha(hektar(ringPts(o))-(ik.get(o.id)||[]).reduce((s,i)=>s+hektar(ringPts(i)),0));
     if(n){html+=`<div class="liste" style="margin-top:12px"><button id="f-rein" class="zeile">${n} ${n===1?'Überlappung':'Überlappungen'} bereinigen</button></div><p class="fuss">Wo sich zwei Flächen überdecken, gilt die obere. Die untere weicht zurück. Du kannst es danach rückgängig machen.</p>`;ev['f-rein']=bereinige}
+    if(l.length&&daten.objekte.some(o=>o.typ==='grenze')){html+=`<div class="liste" style="margin-top:12px"><button id="f-leer" class="zeile">Leere Flächen füllen</button><button id="f-lu" class="zeile">Schmale Lücken schließen</button></div>`;ev['f-leer']=()=>{vonListe=()=>liste('flaechen');fuelleWahl()};ev['f-lu']=()=>lueckenBlatt()}
     html+=block('Von dir',l.filter(o=>!istVorschlag(o)&&!fest(o)).map(o=>z(o,u(o))))+block('Automatisch erkannt',l.filter(istVorschlag).map(o=>z(o,u(o))))+block('Nachbarreviere',l.filter(o=>fest(o)&&!istVorschlag(o)).map(o=>z(o,o.nachbar||'')))||leer('Noch keine Flächen. Die 3D-Karte kann sie automatisch erkennen, oder du zeichnest sie über das Plus ein.');
   }else{
-    titel='Wege und Schneisen';html=`<div class="liste" style="margin-top:12px"><button id="m-wege" class="zeile">Wege automatisch erkennen</button></div><p class="fuss">Übernimmt Straßen und Waldwege aus der amtlichen Karte. Wege, die du benannt oder geändert hast, bleiben erhalten.</p>`+block('Schneisen',w('weg').filter(o=>o.art==='Schneise').map(o=>z(o,o.geplant?'geplant':'')))+block('Benannte Wege',w('weg').filter(o=>o.art!=='Schneise'&&o.name).map(o=>z(o,o.art)));ev['m-wege']=erkenneWege;
+    const nt=nochTeilbar();ev['m-teile']=teileAlle;titel='Wege und Schneisen';html=`<div class="liste" style="margin-top:12px"><button id="m-wege" class="zeile">Wege automatisch erkennen</button></div><p class="fuss">Übernimmt Straßen und Waldwege aus der amtlichen Karte. Wege, die du benannt oder geändert hast, bleiben erhalten.</p>${nt?`<div class="liste" style="margin-top:12px"><button id="m-teile" class="zeile">${nt===1?'Eine Fläche':nt+' Flächen'} an Wegen teilen</button></div>`:''}`+block('Schneisen',w('weg').filter(o=>o.art==='Schneise').map(o=>z(o,o.geplant?'geplant':'')))+block('Benannte Wege',w('weg').filter(o=>o.art!=='Schneise'&&o.name).map(o=>z(o,o.art)));ev['m-wege']=erkenneWege;
   }
   blatt(kopf(titel,true)+html,ev);const b=$('blatt'),wieder=()=>liste(art);
   b.querySelectorAll('[data-id]').forEach(k=>k.onclick=()=>{const o=obj(k.dataset.id);vonListe=wieder;waehle(o.id);if(o.typ!=='ansitz')zeige(o.typ==='weg'?L.latLngBounds(linPts(o)):o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(ringPts(o)))});
@@ -1149,6 +1208,7 @@ labels();namen();hoeheZeigen();zeichne();
 {let e=null;try{e=JSON.parse(lies(KEY+'.entwurf'))}catch{}
  if(e&&Array.isArray(e.p)&&e.p.length&&e.p.every(q=>punktOk([q[1],q[0]]))){const o=e.id&&obj(e.id);if(o||!e.id){ecken(e.typ,o,e.p,{art:e.art,nb:Array.isArray(e.nb)?e.nb:undefined});melde('Deine angefangene Zeichnung ist noch da.')}}
  else if(kaputt)melde('Die gespeicherten Daten waren nicht lesbar. Bitte lade deine letzte Sicherung.');
+ else if(!sicht.wegteilung&&nochTeilbar()){sicht.wegteilung=true;merkeSicht();const n=nochTeilbar();melde(`Wege teilen Flächen jetzt automatisch. ${n===1?'Eine vorhandene Fläche liegt':n+' vorhandene Flächen liegen'} an Wegen.`,'Teilen',teileAlle);clearTimeout(uhr)}
  else if(!speicherOk)melde('Dieser Browser speichert nichts. Bitte nutze kein privates Fenster.');
  else if(!daten.objekte.length)blatt(kopf('Leg dein Revier an')+`<p>Such zuerst die Gegend, dann tippst du die Ecken der Reviergrenze auf der Karte an. Danach kommen die Ansitze.</p><div class="k"><button id="w1" class="haupt">Gegend suchen</button><button id="w2">Grenze einzeichnen</button></div>`,{w1:()=>$('suche').click(),w2:()=>ecken('grenze')});}
 {const i=/^#o=(.+)/.exec(location.hash)?.[1]; // Sprung aus der 3D-Karte
