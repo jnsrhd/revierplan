@@ -787,6 +787,7 @@ fieldset{border:0;padding:12px 16px;margin:0}legend{float:left;width:100%;paddin
 <div class="stapel">
 <button class="rund" id="gps" aria-label="Mein Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
 <button class="rund" id="ebenen" aria-label="Kartenansicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg></button>
+<button class="rund" id="drei" aria-label="3D-Karte"><b style="font-size:15px">3D</b></button>
 <button class="rund" id="hot" aria-label="Hotspots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z"/></svg></button>
 <button class="rund" id="suche" aria-label="Ort suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
 </div>
@@ -815,11 +816,11 @@ fieldset{border:0;padding:12px 16px;margin:0}legend{float:left;width:100%;paddin
 const ANSITZ=['Kanzel','Ansitzleiter','Drückjagdbock','Fahrbare Kanzel','Ansitzschirm','Erdsitz','Klettersitz','Sonstiger Ansitz'];
 const ORT=['Kirrung','Salzlecke','Suhle','Wildkamera','Wildwechsel','Luderplatz','Wildfütterung','Parkplatz','Rettungspunkt','Jagdhütte','Kreuzung oder Abzweig','Sonstige Stelle'];
 const FLAECHE={
- 'Wald':{'Buchenwald':'#a8c64a','Eichenwald':'#8a9a2e','Laubmischwald':'#7fb03f','Birke und Weichlaubholz':'#c9dc7c','Mischwald':'#4f8f46','Fichtenbestand':'#1f5b43','Kiefernwald':'#5d8d6c','Lärchenpflanzung':'#d9a441','Weißtanne':'#2c7f86','Douglasie':'#37684f'},
+ 'Wald':{'Buchenwald':'#a8c64a','Eichenwald':'#8a9a2e','Laubmischwald':'#7fb03f','Birke und Weichlaubholz':'#c9dc7c','Mischwald':'#4f8f46','Fichtenbestand':'#1f5b43','Kiefernwald':'#5d8d6c','Lärchenpflanzung':'#d9a441','Weißtanne':'#2c7f86','Douglasie':'#37684f','Nadelwald':'#2f6b4a'},
  'Waldstruktur':{'Kultur oder Anpflanzung':'#b6e08a','Dickung':'#3c5a1d','Stangenholz':'#74844a','Altholz':'#6d5a30','Naturverjüngung':'#93d06b','Kahlfläche oder Windwurf':'#c59a77','Schneise':'#eadf9a','Einstand oder Ruhezone':'#7b4b94'},
  'Äsung und Offenland':{'Wildacker':'#ffcf33','Wildwiese':'#8fe05a','Wiese oder Weide':'#aee38b','Brache oder Blühfläche':'#e7a6d8','Hecke oder Feldgehölz':'#57802f','Streuobstwiese':'#f08c7a'},
  'Felder':{'Getreide':'#f0d878','Mais':'#e8b400','Raps':'#f6f02a','Rüben':'#b8588a','Kartoffeln':'#b08c5a','Luzerne oder Klee':'#9d8be0','Sonstiges Feld':'#d8c49a'},
- 'Wasser und Sonstiges':{'Gewässer':'#3d9be0','Moor oder Feuchtfläche':'#5f8f9c','Schilf':'#b9c98f','Eingegatterte Fläche':'#d8d8d8','Steinbruch oder Fels':'#9a9a9a','Bebauung oder Hof':'#d6604d','Sonstige Fläche':'#c8c8c8'}};
+ 'Wasser und Sonstiges':{'Gewässer':'#3d9be0','Moor oder Feuchtfläche':'#5f8f9c','Schilf':'#b9c98f','Eingegatterte Fläche':'#d8d8d8','Steinbruch oder Fels':'#9a9a9a','Bebauung oder Hof':'#d6604d','Nachbarrevier':'#8e8e93','Sonstige Fläche':'#c8c8c8'}};
 const OFFLINE=!window.VORSCHAU&&isSecureContext&&'caches' in window&&'serviceWorker' in navigator&&location.protocol!=='file:';
 const FARBE=Object.assign({},...Object.values(FLAECHE));
 const RINGE=[50,100,150,200];
@@ -834,6 +835,7 @@ const WEG=['Hauptwirtschaftsweg','Wirtschaftsweg','Fußweg','Rückegasse','Pirsc
 
 /* ---------- Daten ----------
  objekte: {id,typ,art,name,notiz,gatter,geometrie(GeoJSON),von,angelegt,geaendert}
+   Schneisen sind Wege der Art 'Schneise' mit breite (Meter) und geplant. quelle 'vorschlag' = aus der 3D-Karte übernommen, bis zur ersten Änderung ist angelegt===geaendert. nachbar = Name des geteilten Reviers, aus dem der Eintrag stammt
  ereignisse: {id,art:'sichtung'|'strecke',zeit(Ortszeit, null = unbekannt),wildart,anzahl,geschlecht,klasse,gewicht,zug(Grad oder null),
    stand:{id,name,coordinates} = von wo gesehen oder erlegt (Kopie, bleibt auch ohne den Ansitz gültig),notiz,geometrie,von,angelegt,geaendert} */
 const V=window.VORSCHAU||null, KEY=V?V.key:'revierplan.v1', $=i=>document.getElementById(i);
@@ -864,9 +866,15 @@ function sichere(){
   if(!schreib(KEY,JSON.stringify(daten)))melde('Speichern fehlgeschlagen. Bitte sofort eine Sicherung anlegen (Menü).');
 }
 const obj=id=>daten.objekte.find(o=>o.id===id);
+const istVorschlag=o=>o.quelle==='vorschlag'&&o.angelegt===o.geaendert;
 const ringPts=o=>o.geometrie.coordinates[0].slice(0,-1).map(([x,y])=>[y,x]);
 const linPts=o=>o.geometrie.coordinates.map(([x,y])=>[y,x]),pts=o=>o.typ==='weg'?linPts(o):ringPts(o);
 const linie=p=>({type:'LineString',coordinates:p.map(([a,b])=>[+b.toFixed(7),+a.toFixed(7)])});
+function streifen(p,br){ // Umriss einer Linie mit Breite in Metern
+  const my=111195,mx=my*Math.cos(p[0][0]*Math.PI/180),s=t=>p.map((q,i)=>{const a=p[Math.max(0,i-1)],c=p[Math.min(p.length-1,i+1)],e=(u,v)=>{const x=(v[1]-u[1])*mx,y=(v[0]-u[0])*my,l=Math.hypot(x,y)||1;return [x/l,y/l]};
+    const u=e(a,c),w=e(i?a:q,i?q:c),d=br/2*t*Math.min(2,1/Math.max(.3,u[0]*w[0]+u[1]*w[1]));return [q[0]+u[0]*d/my,q[1]-u[1]*d/mx]});
+  return [...s(1),...s(-1).reverse()];
+}
 const laenge=p=>p.slice(1).reduce((s,q,i)=>s+L.latLng(p[i]).distanceTo(q),0);
 const polygon=p=>({type:'Polygon',coordinates:[[...p,p[0]].map(([a,b])=>[+b.toFixed(7),+a.toFixed(7)])]});
 const punkt=l=>({type:'Point',coordinates:[+l.lng.toFixed(7),+l.lat.toFixed(7)]});
@@ -976,16 +984,20 @@ function zeichne(){
     }else if(o.typ==='weg'){
       if(sicht.wege===false)continue;
       const p=linPts(o),an=o.id===gewaehlt;
+      if(o.art==='Schneise'){
+        L.polygon(streifen(p,+o.breite||6),{pane:'wege',color:an?'#007aff':o.geplant?'#c76a00':'#8a7a2c',weight:an?2.5:1.5,dashArray:o.geplant?'6 6':null,fillColor:'#eadf9a',fillOpacity:o.geplant?.2:.6,interactive:false}).addTo(gObj);
+      }else{
       L.polyline(p,{pane:'wege',color:'#fff',weight:an?6:o.name?4:2.5,opacity:.7,interactive:false}).addTo(gObj);
       L.polyline(p,{pane:'wege',color:an?'#007aff':'#7d5a3c',weight:an?3:o.name?2:1,interactive:false}).addTo(gObj);
+      }
       L.polyline(p,{pane:'wege',weight:20,opacity:0}).on('click',klick(o)).addTo(gObj);
       if(o.name){let h=laenge(p)/2,i=1;for(;i<p.length-1;i++){const d=L.latLng(p[i-1]).distanceTo(p[i]);if(d>=h)break;h-=d}
         const t=Math.min(1,h/(L.latLng(p[i-1]).distanceTo(p[i])||1));
         L.marker([p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1])],{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name)}</b>`,iconSize:[0,0]})}).addTo(gObj)}
     }else if(sicht.flaechen!==false){
       const gat=o.gatter||o.art==='Eingegatterte Fläche',an=o.id===gewaehlt;
-      const l=L.polygon(ringPts(o),{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?3:gat?2:1,dashArray:gat?'1 5':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:.32}).on('click',klick(o)).addTo(gObj);
-      L.marker(l.getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name||o.art)}</b>`,iconSize:[0,0]})}).addTo(gObj);
+      const l=L.polygon(ringPts(o),{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?3:gat?2:1,dashArray:gat?'1 5':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:o.art==='Nachbarrevier'?.1:istVorschlag(o)?.24:.32}).on('click',klick(o)).addTo(gObj);
+      if(!istVorschlag(o)||an)L.marker(l.getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name||o.art)}</b>`,iconSize:[0,0]})}).addTo(gObj);
     }
   }
   for(const e of daten.ereignisse){
@@ -1001,7 +1013,7 @@ function zeichne(){
     }
   }
   $('titel').textContent=daten.name;
-  const gr=daten.objekte.filter(o=>o.typ==='grenze'),n=daten.objekte.filter(o=>o.typ==='ansitz').length;
+  const gr=daten.objekte.filter(o=>o.typ==='grenze'),n=daten.objekte.filter(o=>o.typ==='ansitz'&&!o.nachbar).length;
   $('stand').textContent=(gr.length?ha(gr.reduce((s,o)=>s+hektar(ringPts(o)),0)):'Noch keine Grenze')+`, ${n} ${n===1?'Ansitz':'Ansitze'}`;
 }
 const meter=m=>m<1000?Math.round(m)+' m':(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km';
@@ -1061,7 +1073,7 @@ function blatt(html,ev={}){
  b.addEventListener('touchmove',e=>{if(y0===null)return;e.preventDefault();dy=Math.max(0,e.touches[0].clientY-y0);b.style.transform=`translateY(${dy}px)`},{passive:false});
  const ende=()=>{if(y0===null)return;y0=null;b.style.transform='';if(dy>70)$('zu')?.click()};b.addEventListener('touchend',ende);b.addEventListener('touchcancel',()=>{dy=0;ende()})}
 function schliesse(){$('blatt').hidden=true;gewaehlt=null;ringe(null);zeichne()}
-const AKT={hier:['Ereignis','<path d="M5 3h11l3 3v15H5zM9 9h6M12 11v7m-3.500-3.500h7"/>'],aendern:['Bearbeiten','<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/>'],form:['Verschieben','<path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"/>'],ecken:['Form ändern','<path d="M5 7l12-2 2 12-11 2z"/><circle cx="5" cy="7" r="1.800"/><circle cx="17" cy="5" r="1.800"/><circle cx="19" cy="17" r="1.800"/><circle cx="8" cy="19" r="1.800"/>'],teil:['Teilfläche','<path d="M12 5v14M5 12h14"/>'],fang:['Kugelfang','<path d="M3 19c4 0 5-9 9-9s5 9 9 9M3 7h9m-2.500-2.500L12 7 9.500 9.500"/>'],loesch:['Löschen','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>']};
+const AKT={hier:['Ereignis','<path d="M5 3h11l3 3v15H5zM9 9h6M12 11v7m-3.500-3.500h7"/>'],aendern:['Bearbeiten','<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/>'],form:['Verschieben','<path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"/>'],ecken:['Form ändern','<path d="M5 7l12-2 2 12-11 2z"/><circle cx="5" cy="7" r="1.800"/><circle cx="17" cy="5" r="1.800"/><circle cx="19" cy="17" r="1.800"/><circle cx="8" cy="19" r="1.800"/>'],halb:['Teilen','<path d="M5 5h14v14H5z"/><path d="M9 21 15 3" stroke-dasharray="3 2.500"/>'],eins:['Vereinen','<path d="M4 4h10v10H4zM10 10h10v10H10z"/>'],teil:['Teilfläche','<path d="M12 5v14M5 12h14"/>'],fang:['Kugelfang','<path d="M3 19c4 0 5-9 9-9s5 9 9 9M3 7h9m-2.500-2.500L12 7 9.500 9.500"/>'],loesch:['Löschen','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>']};
 const akt=(...l)=>`<div class="akt">${l.filter(Boolean).map(k=>{const [id,a=id]=k.split(':'),[t,p]=AKT[a];return `<button id="${id}"${id==='loesch'?' class="weg"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${t}</button>`}).join('')}</div>`;
 const fkopf=(t,o)=>`<div class="kopf form"><button type="button" id="ab">Abbrechen</button><h2>${t}</h2><button class="haupt" type="submit">Sichern</button></div>`;
 const kopf=t=>`<div class="kopf"><h2>${esc(t)}</h2><button id="zu" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 4l16 16M20 4 4 20"/></svg></button></div>`;
@@ -1069,11 +1081,12 @@ function waehle(id){
   const o=obj(id);if(!o)return schliesse();
   gewaehlt=id;ringe(null);zeichne();
   const pkt=o.geometrie.type==='Point',name=o.name||o.art||WORT[o.typ];
-  const info=[o.typ==='grenze'||o.art===name?'':o.art,pkt?'':o.typ==='weg'?meter(laenge(linPts(o))):ha(hektar(ringPts(o))),o.gatter?'eingegattert':''].filter(Boolean).join(', ');
+  const info=[o.typ==='grenze'||o.art===name?'':o.art,pkt?'':o.typ==='weg'?meter(laenge(linPts(o))):ha(hektar(ringPts(o))),o.art==='Schneise'&&o.typ==='weg'?`${(+o.breite||6).toLocaleString('de-DE')} m breit`:'',o.geplant&&o.art==='Schneise'?'geplant':'',o.gatter?'eingegattert':'',istVorschlag(o)?'automatischer Vorschlag':'',o.nachbar&&o.art!=='Nachbarrevier'?'von '+o.nachbar:''].filter(Boolean).join(', ');
   blatt(kopf(name)+`${info?`<p class="leise">${esc(info)}</p>`:''}${o.notiz?`<p class="notiz">${esc(o.notiz)}</p>`:''}
-   ${akt(o.typ==='ansitz'&&'hier','aendern',pkt?'form':'form:ecken',o.typ==='grenze'&&'teil',o.typ==='ansitz'&&!V&&'fang','loesch')}`,{
+   ${akt(o.typ==='ansitz'&&'hier','aendern',pkt?'form':'form:ecken',o.typ==='grenze'&&'teil',o.typ==='flaeche'&&'halb',o.typ==='flaeche'&&'eins',o.typ==='ansitz'&&!V&&'fang','loesch')}`,{
    aendern:()=>formular(o.typ,o.geometrie,o),
    form:()=>pkt?setzeObjekt(o.typ,o):ecken(o.typ,o),
+   halb:()=>teileFlaeche(o),eins:()=>vereineFlaeche(o),
    teil:()=>ecken('grenze'),fang:()=>zeigeKugelfang(id),hier:neuesEreignis,
    loesch(){const i=daten.objekte.indexOf(o);daten.objekte.splice(i,1);sichere();schliesse();melde(`„${name}“ gelöscht.`,'Rückgängig',()=>{daten.objekte.splice(i,0,o);sichere();zeichne()})}});
   if(o.typ==='ansitz'){
@@ -1084,8 +1097,8 @@ function waehle(id){
   }
   if(o.typ==='ansitz'){const [x,y]=o.geometrie.coordinates,l=L.latLng(y,x);ringe(l);zeige(l.toBounds(430))}
 }
-function formular(typ,geo,o){
-  const a=o?.art,opt=x=>`<option${x===a?' selected':''}>${esc(x)}</option>`;
+function formular(typ,geo,o,art){
+  const a=o?.art||art,opt=x=>`<option${x===a?' selected':''}>${esc(x)}</option>`;
   const arten=typ==='ansitz'?ANSITZ.map(opt).join(''):typ==='ort'?ORT.map(opt).join(''):typ==='weg'?[...new Set([...(a?[a]:[]),...WEG])].map(opt).join(''):typ==='flaeche'?Object.entries(FLAECHE).map(([g,l])=>`<optgroup label="${g}">${Object.keys(l).map(opt).join('')}</optgroup>`).join(''):'';
   const beisp={ansitz:'z. B. Eichenkanzel',ort:'z. B. Alte Suhle',flaeche:'z. B. Hinterer Schlag',weg:'z. B. Kaiserweg',grenze:'z. B. Nordteil'}[typ];
   blatt(`<form id="fo">${fkopf(o?'Bearbeiten':typ==='grenze'?'Grenze speichern':{ansitz:'Neuer Ansitz',flaeche:'Neue Fläche',ort:'Neuer Ort',weg:'Neuer Weg'}[typ])}<div class="gr">
@@ -1093,13 +1106,16 @@ function formular(typ,geo,o){
    ${arten?`<label class="f"><span>Art</span><select id="f-art">${arten}</select></label>`:''}
    ${typ==='grenze'&&!o?'':`<label class="f"><span>Name</span><input id="f-name" maxlength="60" autocomplete="off" placeholder="${beisp}" value="${esc(o?.name)}"></label>`}
    ${typ==='flaeche'?`<label class="c"><input type="checkbox" id="f-gatter"${o?.gatter?' checked':''}>Fläche ist eingegattert</label>`:''}
+   ${typ==='weg'?`<label class="f" data-s><span>Breite in Metern</span><input id="f-breite" type="number" inputmode="decimal" min="1" max="60" step="0.5" value="${+o?.breite||6}"></label><label class="c" data-s><input type="checkbox" id="f-geplant"${o?.geplant?' checked':''}>Erst geplant</label>`:''}
    <label class="f lang">Notiz<textarea id="f-notiz" rows="2" maxlength="2000">${esc(o?.notiz)}</textarea></label>
    </div></form>`,
    {ab(){ende();o?waehle(o.id):schliesse()}});
+  if(typ==='weg'){const s=()=>document.querySelectorAll('#fo [data-s]').forEach(l=>l.hidden=$('f-art').value!=='Schneise');$('f-art').onchange=s;s()}
   $('fo').onsubmit=e=>{
     e.preventDefault();const w=i=>$(i)?.value.trim()??'',jetzt=new Date().toISOString();
     const n={...(o||{id:neuId(),typ,von:'ich',angelegt:jetzt}),geometrie:geo,name:w('f-name'),notiz:w('f-notiz'),geaendert:jetzt};
     if(arten)n.art=$('f-art').value;if(typ==='flaeche')n.gatter=$('f-gatter').checked;
+    if(typ==='weg'){if(n.art==='Schneise'){n.breite=Math.min(60,Math.max(1,+$('f-breite').value||6));n.geplant=$('f-geplant').checked}else{delete n.breite;delete n.geplant}}
     if($('f-revier'))daten.name=w('f-revier')||'Mein Revier';
     o?daten.objekte[daten.objekte.findIndex(x=>x.id===o.id)]=n:daten.objekte.push(n);
     sichere();ende();
@@ -1223,7 +1239,7 @@ async function zeigeKugelfang(id){
 /* ---------- Hotspots ----------
  Äsung a und Deckung d je Flächenart, jeweils Winter, Frühjahr, Sommer, Herbst. Die Werte sind grobe Annahmen. */
 const SAISON=['Winter','Frühjahr','Sommer','Herbst'],saisonVon=d=>Math.floor((d.getMonth()+1)%12/3);
-const EIGNUNG={'Buchenwald':[[.4,.3,.2,.8],[.2,.2,.4,.3]],'Eichenwald':[[.6,.3,.3,1],[.2,.2,.4,.3]],'Laubmischwald':[[.4,.5,.4,.7],[.3,.3,.5,.4]],'Birke und Weichlaubholz':[[.4,.6,.5,.4],[.3,.4,.5,.4]],'Mischwald':[[.3,.4,.3,.5],[.5,.5,.5,.5]],'Fichtenbestand':[[.1,.1,.1,.1],[.7,.5,.5,.6]],'Kiefernwald':[[.3,.2,.3,.3],[.3,.3,.3,.3]],'Lärchenpflanzung':[[.2,.4,.4,.3],[.4,.4,.5,.4]],'Weißtanne':[[.5,.4,.3,.4],[.6,.5,.5,.5]],'Douglasie':[[.2,.2,.2,.2],[.6,.5,.5,.6]],
+const EIGNUNG={'Buchenwald':[[.4,.3,.2,.8],[.2,.2,.4,.3]],'Eichenwald':[[.6,.3,.3,1],[.2,.2,.4,.3]],'Laubmischwald':[[.4,.5,.4,.7],[.3,.3,.5,.4]],'Birke und Weichlaubholz':[[.4,.6,.5,.4],[.3,.4,.5,.4]],'Mischwald':[[.3,.4,.3,.5],[.5,.5,.5,.5]],'Fichtenbestand':[[.1,.1,.1,.1],[.7,.5,.5,.6]],'Kiefernwald':[[.3,.2,.3,.3],[.3,.3,.3,.3]],'Nadelwald':[[.1,.1,.1,.1],[.6,.5,.5,.6]],'Lärchenpflanzung':[[.2,.4,.4,.3],[.4,.4,.5,.4]],'Weißtanne':[[.5,.4,.3,.4],[.6,.5,.5,.5]],'Douglasie':[[.2,.2,.2,.2],[.6,.5,.5,.6]],
  'Kultur oder Anpflanzung':[[.6,.8,.7,.6],[.3,.4,.5,.4]],'Dickung':[[.3,.3,.3,.3],[1,.9,.9,1]],'Stangenholz':[[.1,.1,.1,.1],[.5,.5,.5,.5]],'Altholz':[[.3,.3,.3,.6],[.2,.2,.2,.2]],'Naturverjüngung':[[.6,.7,.6,.6],[.8,.7,.8,.8]],'Kahlfläche oder Windwurf':[[.4,.7,.7,.5],[.2,.2,.4,.3]],'Schneise':[[.4,.6,.6,.5],[.1,.1,.1,.1]],'Einstand oder Ruhezone':[[.2,.2,.2,.2],[1,1,1,1]],
  'Wildacker':[[.9,.8,.9,1],[.1,.1,.4,.3]],'Wildwiese':[[.5,1,.9,.7],[0,0,.1,0]],'Wiese oder Weide':[[.4,.9,.7,.6],[0,0,.1,0]],'Brache oder Blühfläche':[[.4,.7,.8,.6],[.4,.4,.7,.6]],'Hecke oder Feldgehölz':[[.4,.5,.5,.6],[.7,.7,.8,.7]],'Streuobstwiese':[[.3,.5,.6,1],[.1,.1,.2,.1]],
  'Getreide':[[.5,.7,.9,.3],[0,.1,.7,0]],'Mais':[[.2,.3,.6,1],[0,0,.8,.8]],'Raps':[[.9,.6,.3,.7],[.1,.5,.7,.1]],'Rüben':[[.2,.3,.6,.8],[0,0,.3,.3]],'Kartoffeln':[[.1,.3,.5,.8],[0,0,.2,.1]],'Luzerne oder Klee':[[.6,1,1,.8],[0,0,.1,0]],'Sonstiges Feld':[[.3,.4,.5,.4],[0,0,.2,0]],'Moor oder Feuchtfläche':[[.2,.4,.5,.4],[.4,.4,.6,.5]],'Schilf':[[.1,.2,.2,.2],[.9,.8,.9,.9]]};
@@ -1474,7 +1490,7 @@ $('wind').onclick=()=>{
 if(sicht.wind&&!(zahl(sicht.wind.von)&&zahl(sicht.wind.zeit)))sicht.wind=null;
 windBild();setInterval(windBild,6e5);document.addEventListener('visibilitychange',()=>document.hidden||windBild());
 
-function ecken(typ,o,entwurf){ // Polygon zeichnen oder ändern
+function ecken(typ,o,entwurf,x3={}){ // Polygon oder Linie zeichnen oder ändern. x3: {art} als Vorgabe, {text,dann(punkte),ab} für Hilfslinien
   start({art:'ecken',typ,id:o?.id});
   const offen=typ==='weg',min=offen?2:3;
   let p=entwurf||(o?pts(o):[]),zu=!!o;const verlauf=[];
@@ -1499,20 +1515,43 @@ function ecken(typ,o,entwurf){ // Polygon zeichnen oder ändern
          .on('dragend',()=>{verlauf.push(v2);neu()}).addTo(gZeich);
       }
     });
-    if(!schreib(KEY+'.entwurf',p.length?JSON.stringify({typ,id:o?.id,p}):null))speicherOk=false;
+    if(!x3.dann&&!schreib(KEY+'.entwurf',p.length?JSON.stringify({typ,id:o?.id,p,art:x3.art}):null))speicherOk=false;
     const x=!offen&&p.length>3&&kreuzt(p);
-    leiste(`<p>${offen?p.length>1?`<b>${meter(laenge(p))}</b>. `:'':p.length>2?`<b>${ha(hektar(p))}</b>. `:''}${x?'<span class="warn">Die Linien kreuzen sich. Bitte eine Ecke verschieben.</span>':zu?'Ecken ziehen. Kleine Punkte fügen Ecken ein, Antippen entfernt eine Ecke.':p.length<min?offen?'Tippe den Weg Punkt für Punkt an.':`Tippe die Ecken ${typ==='grenze'?'der Reviergrenze':'der Fläche'} der Reihe nach an.`:offen?'Weitere Punkte antippen oder fertigstellen.':'Weitere Ecken antippen oder fertigstellen.'}</p>
+    leiste(`<p>${offen?p.length>1?`<b>${meter(laenge(p))}</b>. `:'':p.length>2?`<b>${ha(hektar(p))}</b>. `:''}${x?'<span class="warn">Die Linien kreuzen sich. Bitte eine Ecke verschieben.</span>':zu?'Ecken ziehen. Kleine Punkte fügen Ecken ein, Antippen entfernt eine Ecke.':p.length<min?offen?x3.text||(x3.art==='Schneise'?'Tippe die Mitte der Schneise Punkt für Punkt an.':'Tippe den Weg Punkt für Punkt an.'):`Tippe die Ecken ${typ==='grenze'?'der Reviergrenze':'der Fläche'} der Reihe nach an.`:offen?'Weitere Punkte antippen oder fertigstellen.':'Weitere Ecken antippen oder fertigstellen.'}</p>
      <div class="k"><button id="l-ab">Abbrechen</button><button id="l-zur"${verlauf.length||!zu&&p.length?'':' disabled'}>Zurück</button><button id="l-ok" class="haupt"${p.length<min||x?' disabled':''}>Fertig</button></div>`,
-     {'l-ab':()=>{const q=p,war=p.length>2;ende();if(o)waehle(o.id);else if(war)melde('Zeichnung verworfen.','Weiterzeichnen',()=>ecken(typ,null,q))},'l-zur'(){p=verlauf.pop()||p.slice(0,-1);neu()},'l-ok':fertig});
+     {'l-ab':()=>{const q=p,war=p.length>2;ende();if(x3.ab)x3.ab();else if(o)waehle(o.id);else if(war)melde('Zeichnung verworfen.','Weiterzeichnen',()=>ecken(typ,null,q,x3))},'l-zur'(){p=verlauf.pop()||p.slice(0,-1);neu()},'l-ok':fertig});
   }
   function fertig(){
     if(!offen&&p.length>3&&kreuzt(p))return;
+    if(x3.dann){const q=p;ende();return x3.dann(q)}
     const g=offen?linie(p):polygon(p);
     if(o){o.geometrie=g;o.geaendert=new Date().toISOString();sichere();ende();waehle(o.id)}
-    else{modus.auf=null;modus.neu=null;gZeich.eachLayer(l=>{if(l!==zug)gZeich.removeLayer(l)});$('leiste').hidden=true;formular(typ,g)}
+    else{modus.auf=null;modus.neu=null;gZeich.eachLayer(l=>{if(l!==zug)gZeich.removeLayer(l)});$('leiste').hidden=true;formular(typ,g,null,x3.art)}
   }
   modus.auf=l=>{if(!zu){merke();p.push([l.lat,l.lng]);neu()}};
   modus.neu=neu;neu();
+}
+/* ---------- Flächen teilen und vereinen ---------- */
+function werkzeug(){ // Geometrie-Helfer der 3D-Karte erst bei Bedarf laden
+  return window.Erkennung?Promise.resolve(Erkennung):new Promise((ok,nein)=>{const s=document.createElement('script');s.src='3d/erkennung.js';s.onload=()=>ok(Erkennung);s.onerror=()=>{s.remove();nein()};document.head.append(s)}).catch(()=>{melde('Das Werkzeug lässt sich gerade nicht laden.');throw 0});
+}
+function tausche(weg,neu,text){ // Objekte ersetzen, mit Rückgängig
+  const alt=daten.objekte,i=Math.min(...weg.map(o=>alt.indexOf(o)));daten.objekte=alt.filter(o=>!weg.includes(o));daten.objekte.splice(i,0,...neu);
+  sichere();schliesse();melde(text,'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()});
+}
+function teileFlaeche(o){
+  const nochmal=()=>waehle(o.id);
+  ecken('weg',null,null,{text:'Zeichne eine Linie quer durch die Fläche. Beginne und ende außerhalb.',ab:nochmal,dann:p=>werkzeug().then(E=>{
+    const r=E.teile(ringPts(o),p),t=new Date().toISOString();if(!r||r.some(q=>q.length<3||hektar(q)<.001)){nochmal();return melde('Die Linie muss die Fläche genau einmal durchqueren.')}
+    tausche([o],r.map((q,i)=>({...o,id:i?neuId():o.id,name:i?'':o.name,geometrie:polygon(q),geaendert:t})),'Fläche geteilt.');
+  }).catch(()=>{})});
+}
+function vereineFlaeche(o){
+  start({art:'vereinen',id:null});gewaehlt=o.id;zeichne();
+  leiste('<p>Tippe die Nachbarfläche an, die dazukommen soll.</p><div class="k"><button id="l-ab">Abbrechen</button></div>',{'l-ab'(){ende();waehle(o.id)}});
+  modus.auf=l=>{const n=daten.objekte.filter(q=>q.typ==='flaeche'&&q!==o&&drin(ringPts(q),l.lng,l.lat)).pop();if(!n)return melde('Hier liegt keine andere Fläche.');
+    werkzeug().then(E=>{const r=E.vereine(ringPts(o),ringPts(n));if(!r)return melde('Die Flächen berühren sich nicht.');
+      ende();tausche([o,n],[{...o,notiz:[o.notiz,n.notiz].filter(Boolean).join('\n'),geometrie:polygon(r),geaendert:new Date().toISOString()}],`Flächen vereint zu „${o.name||o.art}“.`)}).catch(()=>{})};
 }
 karte.on('click',e=>{if(modus)modus.auf?.(e.latlng);else if(!$('blatt').hidden)schliesse();
   else if(sicht.hoehe&&!V)hoeheAn(e.latlng).then(h=>melde(`${Math.round(h)} m über dem Meer`)).catch(()=>{})});
@@ -1542,6 +1581,7 @@ $('gps').onclick=()=>{
     else{const [k,m]=ich.getLayers();k.setLatLng(l).setRadius(p.coords.accuracy);m.setLatLng(l)}
   },e=>{if(e.code===1||!ich){aus();melde(e.code===1?'Standort ist für diese Seite gesperrt. Bitte im Browser erlauben.':'Kein Standort gefunden.')}},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
 };
+$('drei').onclick=()=>modus?melde('Bitte erst die Zeichnung fertigstellen oder abbrechen.'):location.href='3d/';
 $('suche').onclick=()=>{
   if(modus)return;
   blatt(kopf('Ort suchen')+`<form id="su"><div class="gr"><label class="f suchf"><input id="s-text" type="search" enterkeyhint="search" maxlength="100" placeholder="Dorf, Straße oder Gemarkung" aria-label="Dorf, Straße oder Gemarkung"></label></div><div class="k"><button class="haupt">Suchen</button></div></form><div class="liste" id="treffer" style="margin-top:12px"></div><p class="fuss">Gesucht wird bei OpenStreetMap.</p>`);
@@ -1599,13 +1639,14 @@ const hoeheZeigen=()=>!V&&sicht.hoehe?gelaende.addTo(karte):gelaende.remove();
 const namen=()=>karte.getContainer().classList.toggle('ohnenamen',sicht.namen===false);
 $('menue').onclick=()=>{
   if(modus)return melde('Bitte erst die Zeichnung fertigstellen oder abbrechen.');
-  const l=daten.objekte.filter(o=>o.typ!=='grenze'&&(o.typ!=='weg'||o.name)).sort((a,b)=>a.typ.localeCompare(b.typ)||(a.name||a.art).localeCompare(b.name||b.art,'de',{numeric:true}));
+  const l=daten.objekte.filter(o=>o.typ!=='grenze'&&(o.typ!=='weg'||o.name||o.art==='Schneise')&&!istVorschlag(o)).sort((a,b)=>a.typ.localeCompare(b.typ)||(a.name||a.art).localeCompare(b.name||b.art,'de',{numeric:true}));
   blatt(kopf('Revier')+`<div class="gr"><label class="f"><span>Name</span><input id="m-name" maxlength="60" value="${esc(daten.name)}"></label></div>
    <h3>Einträge</h3><div class="liste">${l.map(o=>`<button data-id="${esc(o.id)}">${esc(o.name||o.art)}<span>${esc(WORT[o.typ])}</span></button>`).join('')||'<p class="leise">Noch nichts eingezeichnet.</p>'}</div>
-   <h3>Wege</h3><div class="liste"><button id="m-wege" class="zeile">Wege automatisch erkennen</button><button id="m-weg" class="zeile">Weg selbst einzeichnen</button></div><p class="fuss">Übernimmt Straßen und Waldwege aus der amtlichen Karte. Wege, die du benannt oder geändert hast, bleiben erhalten.</p>
+   <h3>Wege</h3><div class="liste"><button id="m-wege" class="zeile">Wege automatisch erkennen</button><button id="m-weg" class="zeile">Weg selbst einzeichnen</button><button id="m-schneise" class="zeile">Schneise einzeichnen</button></div><p class="fuss">Übernimmt Straßen und Waldwege aus der amtlichen Karte. Wege, die du benannt oder geändert hast, bleiben erhalten.</p>
    <h3>Sichtungen und Strecke</h3><div class="liste">${[...daten.ereignisse].sort((a,b)=>(b.zeit||'').localeCompare(a.zeit||'')).map(e=>`<button data-e="${esc(e.id)}">${e.anzahl>1?+e.anzahl+'× ':''}${esc(e.wildart)} ${e.art==='strecke'?'erlegt':'gesehen'}<span>${e.zeit?esc(new Date(e.zeit).toLocaleDateString('de-DE')):'ohne Datum'}</span></button>`).join('')||'<p class="leise">Noch nichts eingetragen.</p>'}</div>
+   <h3>Nachbarn</h3><div class="liste"><button id="m-teilen" class="zeile">Revier mit Nachbarn teilen</button></div><p class="fuss">Erstellt eine Datei zum Verschicken. Du wählst, was darin steht. Der Nachbar öffnet sie in seiner App über „Datei laden“.</p>
    <h3>Sicherung</h3><div class="liste"><button id="aus" class="zeile">Sicherung speichern</button><button id="ein" class="zeile">Datei laden</button></div><p class="fuss">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei.</p><input type="file" id="datei" accept=".json,application/json" hidden>`,
-   {'m-wege':erkenneWege,'m-weg':()=>ecken('weg'),aus:exportiere,ein:()=>$('datei').click()});
+   {'m-wege':erkenneWege,'m-weg':()=>ecken('weg'),'m-schneise':()=>ecken('weg',null,null,{art:'Schneise'}),'m-teilen':teilen,aus:exportiere,ein:()=>$('datei').click()});
   $('m-name').onchange=e=>{daten.name=e.target.value.trim()||'Mein Revier';sichere();zeichne()};
   $('blatt').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=obj(b.dataset.id);waehle(o.id);if(o.typ!=='ansitz')zeige(o.typ==='weg'?L.latLngBounds(linPts(o)):o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(ringPts(o)))});
   $('blatt').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>waehleE(b.dataset.e));
@@ -1613,11 +1654,11 @@ $('menue').onclick=()=>{
     const f=e.target.files[0];if(!f)return;
     try{
       const n=pruefe(JSON.parse(await f.text())),alt=daten,fertig=(d,t)=>{daten=d;sichere();schliesse();ueberblick();melde(t,'Rückgängig',()=>{daten=alt;sichere();zeichne()})};
-      const ersetzen=()=>fertig(n,'Sicherung geladen.');
+      const ersetzen=()=>fertig({...n,geteilt:undefined},'Datei geladen.');
       if(!alt.objekte.length&&!alt.ereignisse.length)return ersetzen();
-      const ko=new Set(alt.objekte.map(o=>o.id)),ke=new Set(alt.ereignisse.map(o=>o.id)),no=n.objekte.filter(o=>!ko.has(o.id)),ne=n.ereignisse.filter(o=>!ke.has(o.id)),z=no.length+ne.length;
-      blatt(kopf('Datei laden')+`<p>Die Datei enthält ${n.objekte.length+n.ereignisse.length} Einträge, davon sind ${z} neu.</p><div class="k"><button id="d-plus" class="haupt"${z?'':' disabled'}>Neue hinzufügen</button><button id="d-neu" class="weg">Alles ersetzen</button></div><p class="leise">Beim Hinzufügen bleibt alles, was du schon eingetragen hast, unverändert.</p>`,
-       {'d-plus':()=>fertig({...alt,objekte:[...alt.objekte,...no],ereignisse:[...alt.ereignisse,...ne]},`${z} ${z===1?'Eintrag':'Einträge'} hinzugefügt.`),'d-neu':ersetzen});
+      const ko=new Set(alt.objekte.map(o=>o.id)),ke=new Set(alt.ereignisse.map(o=>o.id)),no=n.objekte.filter(o=>!ko.has(o.id)).map(o=>!n.geteilt?o:{...o,quelle:'nachbar',nachbar:n.name,...(o.typ==='grenze'?{typ:'flaeche',art:'Nachbarrevier',name:n.name}:{})}).sort((a,b)=>(b.art==='Nachbarrevier')-(a.art==='Nachbarrevier')),ne=n.ereignisse.filter(o=>!ke.has(o.id)),z=no.length+ne.length;
+      blatt(kopf('Datei laden')+`<p>Die Datei enthält ${n.objekte.length+n.ereignisse.length} Einträge, davon sind ${z} neu.</p><div class="k"><button id="d-plus" class="haupt"${z?'':' disabled'}>Neue hinzufügen</button><button id="d-neu" class="weg">Alles ersetzen</button></div><p class="leise">Beim Hinzufügen bleibt alles, was du schon eingetragen hast, unverändert.${n.geteilt?' Das geteilte Revier erscheint als Nachbarrevier.':''}</p>`,
+       {'d-plus':()=>fertig({...alt,objekte:n.geteilt?[...no,...alt.objekte]:[...alt.objekte,...no],ereignisse:[...alt.ereignisse,...ne]},`${z} ${z===1?'Eintrag':'Einträge'} hinzugefügt.`),'d-neu':ersetzen});
     }
     catch(x){melde(x instanceof SyntaxError?'Das ist keine Revierplan-Datei.':x.message)}
   };
@@ -1630,20 +1671,37 @@ async function exportiere(){
     try{await dl.save({filename:`revierplan-${tag}.json`,data:JSON.stringify(daten,null,1)})}catch{melde('Die Sicherung wurde nicht gespeichert.')}
     return;
   }
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(daten,null,1)],{type:'application/json'}));a.download=`revierplan-${tag}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  ladeRunter(new Blob([JSON.stringify(daten,null,1)],{type:'application/json'}),`revierplan-${tag}.json`);
+}
+function ladeRunter(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function teilen(){
+  const meine=daten.objekte.filter(o=>!o.nachbar),z=f=>meine.filter(f).length,w=[['grenze','Reviergrenze',o=>o.typ==='grenze',1],['ansitz','Ansitze',o=>o.typ==='ansitz',1],['flaeche','Flächen',o=>o.typ==='flaeche'&&o.art!=='Nachbarrevier',1],['weg','Wege und Schneisen',o=>o.typ==='weg',1],['ort','Orte wie Kirrungen und Wildkameras',o=>o.typ==='ort',0]];
+  blatt(kopf('Revier teilen')+`<p>Was soll in der Datei stehen?</p><div class="gr">${w.map(([k,t,f,an])=>`<label class="c"><input type="checkbox" id="t-${k}"${an&&z(f)?' checked':''}${z(f)?'':' disabled'}>${t} (${z(f)})</label>`).join('')}
+   <label class="c"><input type="checkbox" id="t-ereignis"${daten.ereignisse.length?'':' disabled'}>Sichtungen und Strecke (${daten.ereignisse.length})</label><label class="c"><input type="checkbox" id="t-notiz">Notizen</label></div>
+   <div class="k"><button id="t-los" class="haupt">Datei verschicken</button></div><p class="fuss">Wer die Datei hat, kann alles darin sehen und weitergeben.</p>`,{async 't-los'(){
+    const an=k=>$('t-'+k).checked,ohne=o=>an('notiz')?o:{...o,notiz:''},d={...leer(),name:daten.name,geteilt:true,objekte:meine.filter(o=>w.some(([k,,f])=>an(k)&&f(o))).map(ohne),ereignisse:an('ereignis')?daten.ereignisse.map(ohne):[]};
+    if(!an('ansitz'))d.ereignisse=d.ereignisse.map(e=>({...e,stand:null})); // verrät sonst die Lage der Ansitze
+    if(!d.objekte.length&&!d.ereignisse.length)return melde('Wähle mindestens eine Sache aus.');
+    const name=`Revier ${daten.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Plan'}.json`,b=new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),f=new File([b],name,{type:'application/json'});
+    if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f],title:daten.name})}catch(e){if(e.name==='AbortError')return}
+    ladeRunter(b,name);melde('Datei gespeichert. Du kannst sie jetzt verschicken.');
+  }});
 }
 function ueberblick(){
   const p=daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts);
   if(p.length)zeige(L.latLngBounds(p));else if(sicht.mitte)karte.setView(sicht.mitte.slice(0,2),sicht.mitte[2]);else karte.setView([51.95,11.7],8);
 }
-if(V){for(const i of ['gps','suche'])$(i).hidden=true;karte.setMaxBounds(L.latLngBounds(V.rahmen));karte.setMinZoom(13.5)}
+if(V){for(const i of ['gps','suche','drei'])$(i).hidden=true;karte.setMaxBounds(L.latLngBounds(V.rahmen));karte.setMinZoom(13.5)}
 if(Array.isArray(sicht.mitte)&&sicht.mitte.every(zahl)&&sicht.mitte.length===3)karte.setView(sicht.mitte.slice(0,2),sicht.mitte[2]);else ueberblick();
 labels();namen();hoeheZeigen();zeichne();
 {let e=null;try{e=JSON.parse(lies(KEY+'.entwurf'))}catch{}
- if(e&&Array.isArray(e.p)&&e.p.length&&e.p.every(q=>punktOk([q[1],q[0]]))){const o=e.id&&obj(e.id);if(o||!e.id){ecken(e.typ,o,e.p);melde('Deine angefangene Zeichnung ist noch da.')}}
+ if(e&&Array.isArray(e.p)&&e.p.length&&e.p.every(q=>punktOk([q[1],q[0]]))){const o=e.id&&obj(e.id);if(o||!e.id){ecken(e.typ,o,e.p,e.art?{art:e.art}:{});melde('Deine angefangene Zeichnung ist noch da.')}}
  else if(kaputt)melde('Die gespeicherten Daten waren nicht lesbar. Bitte lade deine letzte Sicherung.');
  else if(!speicherOk)melde('Dieser Browser speichert nichts. Bitte nutze kein privates Fenster.');
  else if(!daten.objekte.length)blatt(kopf('Leg dein Revier an')+`<p>Such zuerst die Gegend, dann tippst du die Ecken der Reviergrenze auf der Karte an. Danach kommen die Ansitze.</p><div class="k"><button id="w1" class="haupt">Gegend suchen</button><button id="w2">Grenze einzeichnen</button></div>`,{w1:()=>$('suche').click(),w2:()=>ecken('grenze')});}
+{const i=/^#o=(.+)/.exec(location.hash)?.[1]; // Sprung aus der 3D-Karte
+ if(i){history.replaceState(null,'',location.pathname+location.search);const k=decodeURIComponent(i),o=obj(k);if(!modus&&o){waehle(k);if(o.typ!=='ansitz')zeige(o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(pts(o)))}else if(!modus&&daten.ereignisse.some(e=>e.id===k))waehleE(k)}}
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()}); // die 3D-Karte kann Flächen ergänzt haben
 if(OFFLINE)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!V)navigator.storage?.persist?.().catch(()=>{});
 }

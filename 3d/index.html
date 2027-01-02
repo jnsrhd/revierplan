@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Revier in 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="../icon-180.png"><link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+:root{--ink:#1c1c1e;--leise:#6c6c70;--tint:#007aff;--karte:#fff;--grund:#f2f2f7;--flaeche:#7878801f;--linie:#3c3c434a;--glas:#f9f9f9eb;--oben:env(safe-area-inset-top,0px);--unten:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--ink:#fff;--leise:#a0a0a8;--tint:#409cff;--karte:#1c1c1e;--grund:#000;--flaeche:#7878805c;--linie:#54545899;--glas:#1e1e1eeb}#blatt{--grund:#1c1c1e;--karte:#2c2c2e}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{color-scheme:light dark;color:var(--ink);background:linear-gradient(#8fc3dc,#dcecec 70%);font:17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:var(--tint);border:0;background:none;padding:0;cursor:pointer}button:active{opacity:.5}button:disabled{opacity:.35}:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+#schilder{position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate}
+#schilder>*{position:absolute;left:0;top:0;will-change:transform}
+.pin{pointer-events:auto;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center}
+.pin i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;background:#f07800;box-shadow:0 1px 4px #0006}
+.pin.sichtung i{background:#248a3d;width:13px;height:13px}.pin.strecke i{background:#b3261e;width:13px;height:13px;border-radius:4px}.pin.ort i{background:#5856d6;width:13px;height:13px}
+.pin.nah i{opacity:0}.pin.an i{outline:3px solid var(--tint)}
+.pin b{position:absolute;top:33px;white-space:nowrap;font-size:12px}.pin b,.ortsname{font-weight:600;color:#fff;text-shadow:0 0 3px #012,0 0 5px #012}.pin:not(.nah) b{display:none}.pin.nah b{top:26px}
+.ortsname{font-size:13px;white-space:nowrap}
+.glas{background:var(--glas);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 2px 10px #0003}
+#zurueck{position:absolute;left:10px;top:calc(var(--oben) + 10px);height:44px;border-radius:22px;padding:0 16px 0 10px;display:flex;align-items:center;gap:4px;font-weight:600;text-decoration:none;color:var(--tint)}#zurueck svg{width:20px;height:20px}
+.stapel{position:absolute;right:10px;top:calc(var(--oben) + 10px);width:44px;border-radius:11px;overflow:hidden}
+.stapel button{width:44px;height:44px;display:grid;place-items:center;font-size:14px;font-weight:600}.stapel button+button{border-top:.5px solid var(--linie)}
+.stapel [aria-pressed=false]{color:var(--leise)}svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.stapel svg{width:23px;height:23px}
+#info{position:absolute;left:10px;right:10px;bottom:calc(var(--unten) + 10px);max-width:440px;margin:auto;border-radius:14px;padding:12px 16px}
+#info h1{font-size:18px;line-height:1.2;margin:0}#info p{margin:3px 0 0;font-size:15px;color:var(--leise)}
+.k{display:flex;gap:10px;margin-top:12px}.k>*{flex:1;min-height:46px;padding:6px 12px;border-radius:12px;background:var(--flaeche);font-weight:600;font-size:16px;line-height:1.2;text-decoration:none;color:var(--tint);display:grid;place-items:center;text-align:center}.k .haupt{background:var(--tint);color:#fff}@media(prefers-color-scheme:dark){.k .haupt{background:#0a6fe0}}
+#blatt{position:absolute;z-index:5;left:0;right:0;bottom:0;max-height:78%;overflow:auto;overscroll-behavior:contain;background:var(--grund);border-radius:13px 13px 0 0;padding:16px 16px calc(20px + var(--unten));box-shadow:0 -1px 20px #0000002e}
+@media(min-width:760px){#blatt{left:16px;right:auto;bottom:16px;width:380px;border-radius:13px}}
+#blatt header{display:flex;align-items:center;gap:12px}#blatt h2{flex:1;margin:0;font-size:22px;line-height:1.2}#zu{position:relative;width:30px;height:30px;border-radius:50%;background:var(--flaeche);color:var(--leise);display:grid;place-items:center}#zu::after{content:"";position:absolute;inset:-7px}#zu svg{width:13px;height:13px;stroke-width:3.4}
+#blatt h3{margin:22px 16px 6px;font-size:13px;font-weight:400;color:var(--leise)}#blatt p{margin:8px 0;font-size:15px}#blatt .fuss{margin:6px 16px 0;font-size:13px;color:var(--leise)}#blatt .fuss a{color:var(--tint)}
+.seg{display:flex;padding:2px;border-radius:9px;background:var(--flaeche);margin-top:14px}.seg button{flex:1;min-height:40px;border-radius:7px;font-size:15px;font-weight:500;color:var(--ink)}.seg [aria-pressed=true]{background:var(--karte);box-shadow:0 1px 4px #0000002b}
+.liste{background:var(--karte);border-radius:11px;overflow:hidden}.liste>*{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 16px;text-align:left;font-size:16px}.liste>*+*{border-top:.5px solid var(--linie)}.liste span{flex:1}.liste b{flex:none;width:18px;height:18px;border-radius:5px}.liste em{font-style:normal;color:var(--leise)}.liste .weg{color:#d70015}@media(prefers-color-scheme:dark){.liste .weg{color:#ff6961}}
+progress{width:100%;height:8px;margin-top:12px;accent-color:var(--tint)}
+</style></head><body>
+<canvas id="c" aria-label="3D-Karte des Reviers" tabindex="0"></canvas>
+<div id="schilder"></div>
+<a id="zurueck" class="glas" href="../"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Karte</a>
+<div class="stapel glas" id="knoepfe" hidden>
+<button id="mehr" aria-label="Ansicht und Flächen"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg></button>
+<button id="nord" aria-label="Nach Norden ausrichten"><svg viewBox="0 0 24 24" stroke="none"><path id="nadel" fill="#ff453a" d="M12 2l5 11H7z"/><path id="nadel2" fill="#9a9aa0" d="M12 22l5-9H7z"/></svg></button>
+<button id="oben" aria-label="Von oben ansehen" aria-pressed="false">2D</button>
+<button id="hoch" aria-label="Höhen verstärken" aria-pressed="true">×2</button>
+<button id="baum" aria-label="Bäume anzeigen" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3l6 9h-3l4 6H5l4-6H6zM12 18v3"/></svg></button>
+<button id="pins" aria-label="Ansitze und Einträge anzeigen" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg></button></div>
+<section id="info" class="glas" aria-live="polite"><h1 id="titel">3D-Karte</h1><p id="text">Wird geöffnet …</p><div id="extra"></div></section>
+<section id="blatt" hidden></section>
+<script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="erkennung.js"></script><script src="modelle.js"></script><script src="karte.js"></script>
+</body></html>
