@@ -163,6 +163,7 @@ const FLAECHE={
  'Äsung und Offenland':{'Wildacker':'#ffcf33','Wildwiese':'#8fe05a','Wiese oder Weide':'#aee38b','Brache oder Blühfläche':'#e7a6d8','Hecke oder Feldgehölz':'#57802f','Streuobstwiese':'#f08c7a'},
  'Felder':{'Getreide':'#f0d878','Mais':'#e8b400','Raps':'#f6f02a','Rüben':'#b8588a','Kartoffeln':'#b08c5a','Luzerne oder Klee':'#9d8be0','Sonstiges Feld':'#d8c49a'},
  'Wasser und Sonstiges':{'Gewässer':'#3d9be0','Moor oder Feuchtfläche':'#5f8f9c','Schilf':'#b9c98f','Eingegatterte Fläche':'#d8d8d8','Steinbruch oder Fels':'#9a9a9a','Bebauung oder Hof':'#d6604d','Nachbarrevier':'#8e8e93','Sonstige Fläche':'#c8c8c8'}};
+const VERSION='/*VERSION*/';
 const OFFLINE=!window.VORSCHAU&&isSecureContext&&'caches' in window&&'serviceWorker' in navigator&&location.protocol!=='file:';
 const FARBE=Object.assign({},...Object.values(FLAECHE));
 const RINGE=[50,100,150,200];
@@ -1179,8 +1180,8 @@ $('menue').onclick=()=>{
   const zahl=f=>daten.objekte.filter(f).length,g=daten.objekte.find(o=>o.typ==='grenze');
   blatt(kopf('Revier')+`<div class="gr"><label class="f"><span>Name</span><input id="m-name" maxlength="60" value="${esc(daten.name)}"></label></div>
    <h3>Einträge</h3><div class="liste">${punktZeile('m-einr','ansitz','Einrichtungen',zahl(o=>o.typ==='ansitz'||o.typ==='ort'),true)}${punktZeile('m-ereig','sichtung','Sichtungen und Strecke',daten.ereignisse.length,true)}${punktZeile('m-flaechen','flaeche','Flächen',zahl(istFlaeche),true)}${punktZeile('m-wegeliste','weg','Wege und Schneisen','',true)}${g?punktZeile('m-grenze','grenze','Reviergrenze',ha(daten.objekte.filter(o=>o.typ==='grenze').reduce((s,o)=>s+hektar(ringPts(o)),0)),true):''}</div>
-   <h3>Teilen und sichern</h3><div class="liste">${punktZeile('m-teilen','teilen','Mit Nachbarn teilen','',true)}${punktZeile('aus','sichern','Sicherung speichern')}${punktZeile('ein','laden','Datei laden')}</div><p class="fuss">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei. Auch Dateien von Nachbarn öffnest du über „Datei laden“.</p><input type="file" id="datei" accept=".json,application/json" hidden>`,
-   {'m-einr':()=>liste('einr'),'m-ereig':()=>liste('ereig'),'m-flaechen':()=>liste('flaechen'),'m-wegeliste':()=>liste('wege'),'m-grenze':()=>{vonListe=()=>$('menue').click();waehle(g.id);zeige(L.latLngBounds(daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts)))},'m-teilen':teilen,aus:exportiere,ein:()=>$('datei').click()});
+   <h3>Teilen und sichern</h3><div class="liste">${punktZeile('m-teilen','teilen','Mit Nachbarn teilen','',true)}${punktZeile('aus','sichern','Sicherung speichern')}${punktZeile('ein','laden','Datei laden')}</div><p class="fuss">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei. Auch Dateien von Nachbarn öffnest du über „Datei laden“.</p>${V?'':`<div class="liste" style="margin-top:22px"><button id="m-version" class="zeile">Nach neuer Version suchen</button></div><p class="fuss">Installiert: Version ${esc(VERSION)}</p>`}<input type="file" id="datei" accept=".json,application/json" hidden>`,
+   {'m-einr':()=>liste('einr'),'m-ereig':()=>liste('ereig'),'m-flaechen':()=>liste('flaechen'),'m-wegeliste':()=>liste('wege'),'m-grenze':()=>{vonListe=()=>$('menue').click();waehle(g.id);zeige(L.latLngBounds(daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts)))},'m-teilen':teilen,aus:exportiere,ein:()=>$('datei').click(),'m-version':()=>pruefeVersion(true)});
   $('m-name').onchange=e=>{daten.name=e.target.value.trim()||'Mein Revier';sichere();zeichne()};
   if($('datei'))$('datei').onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
@@ -1257,7 +1258,19 @@ labels();namen();hoeheZeigen();zeichne();
 {const i=/^#o=(.+)/.exec(location.hash)?.[1]; // Sprung aus der 3D-Karte
  if(i){history.replaceState(null,'',location.pathname+location.search);const k=decodeURIComponent(i),o=obj(k);if(!modus&&o){waehle(k);if(o.typ!=='ansitz')zeige(o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(pts(o)))}else if(!modus&&daten.ereignisse.some(e=>e.id===k))waehleE(k)}}
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()}); // die 3D-Karte kann Flächen ergänzt haben
-if(OFFLINE)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- Neue Versionen ----------
+   iOS holt die App oft nur aus dem Hintergrund zurück, ohne sie neu zu laden. Darum fragt sie bei jedem Öffnen nach der aktuellen Version. */
+let geprueftUm=0;
+async function pruefeVersion(hand){
+  if(V||!/^http/.test(location.protocol)||!hand&&Date.now()-geprueftUm<3e4)return;geprueftUm=Date.now();
+  let neu;try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;neu=(await r.json()).version}catch{if(hand)melde('Gerade nicht erreichbar. Bitte mit Empfang noch einmal versuchen.');return}
+  if(!neu||neu===VERSION){if(hand)melde('Du hast die neueste Version.');return}
+  const schon=sessionStorage.getItem('revierplan.neu')===neu,los=()=>{sessionStorage.setItem('revierplan.neu',neu);location.reload()};
+  if(hand||!schon&&!modus&&$('blatt').hidden&&$('meldung').hidden)los(); // nie mitten in einer Eingabe
+  else if(!modus&&$('meldung').hidden){melde('Eine neue Version der App ist da.','Laden',los)}
+}
+pruefeVersion();document.addEventListener('visibilitychange',()=>document.hidden||pruefeVersion());addEventListener('online',()=>pruefeVersion());
+if(OFFLINE)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 if(!V)navigator.storage?.persist?.().catch(()=>{});
 }
 </script>
