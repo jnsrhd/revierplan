@@ -109,9 +109,14 @@ fieldset{border:0;padding:12px 16px;margin:0}legend{float:left;width:100%;paddin
 .sym{position:relative}
 .sym svg,.ev i{transition:transform .2s}
 .sym svg{display:block;width:30px;height:30px;filter:drop-shadow(0 1px 2px #0005)}
-.sym b,.fl b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;line-height:1.2;color:#1c1c1e;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
-.sym b{top:31px}.fl b{top:-8px;font-weight:500}
-.fern .sym b,.fern .fl b,.ohnenamen .sym b,.ohnenamen .fl b{display:none}.fern .sym svg{transform:scale(.62)}.fern .ev i{transform:scale(.7)}.fern .ev svg{transform:scale(.72)}
+.sym b,.fl b{position:absolute;white-space:nowrap;font-size:12px;font-weight:600;line-height:14px;color:#1c1c1e;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
+.sym{--r:15px}.weit .sym{--r:12px}.fern .sym{--r:9.5px}
+.sym b{left:50%;top:calc(16px + var(--r));transform:translateX(-50%)}.sym.ort b{top:31px}
+.sym.re b{left:calc(18px + var(--r));top:8px;transform:none}.sym.li b{left:auto;right:calc(18px + var(--r));top:8px;transform:none}.sym.ob b,.sym.ort.ob b{top:auto;bottom:calc(16px + var(--r))}
+.fl b{left:0;top:0;transform:translate(-50%,-50%);font-weight:500;text-align:center}
+.zu b,.ohnenamen .sym b,.ohnenamen .fl b{display:none}
+.sym.ort svg{transform-origin:50% 93%}.weit .sym svg{transform:scale(.8)}.fern .sym svg{transform:scale(.63)}.weit .ev i{transform:scale(.85)}.weit .ev svg{transform:scale(.86)}.fern .ev i{transform:scale(.7)}.fern .ev svg{transform:scale(.72)}
+.weit .leaflet-wege-pane{opacity:.65}.weit .leaflet-hoehe-pane{opacity:.6}
 .ring{color:#1c1c1e;font-weight:600;font-size:11px;line-height:14px;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
 .ecke{border-radius:50%;background:#fff;border:.5px solid #0003;box-shadow:0 1px 5px #0006}
 .mitte{border-radius:50%;background:#007aff;border:2px solid #fff;box-shadow:0 1px 3px #0004}
@@ -301,7 +306,7 @@ const gHot=L.layerGroup().addTo(karte),gObj=L.layerGroup().addTo(karte),gRing=L.
 const SYM={
  ansitz:'<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#f07800" stroke="#fff" stroke-width="2"/><path d="M10 14l7-5 7 5M12 14v5h10v-5M13 19l-2.500 7M21 19l2.500 7M12 23h10" fill="none" stroke="#fff" stroke-width="1.900" stroke-linejoin="round" stroke-linecap="round"/></svg>',
  ort:'<svg viewBox="0 0 34 34"><path d="M17 32s10-10 10-18a10 10 0 1 0-20 0c0 8 10 18 10 18z" fill="#5856d6" stroke="#fff" stroke-width="2"/><circle cx="17" cy="14" r="4" fill="#fff"/></svg>'};
-const icon=(typ,name)=>L.divIcon({className:'',html:`<div class="sym">${SYM[typ]}<b>${esc(name)}</b></div>`,iconSize:[30,30],iconAnchor:typ==='ort'?[15,28]:[15,15]});
+const icon=(typ,name)=>L.divIcon({className:'',html:`<div class="sym ${typ}">${SYM[typ]}<b>${esc(name)}</b></div>`,iconSize:[30,30],iconAnchor:typ==='ort'?[15,28]:[15,15]});
 let modus=null,gewaehlt=null;
 if(!V){GRUND.luft[1].on('add remove',()=>setTimeout(googleZeigen));setTimeout(googleZeigen)}
 
@@ -379,14 +384,15 @@ const nochTeilbar=()=>Flaechen.anWegen(daten.objekte,neuId).n;
 function teileAlle(){const alt=daten.objekte,n=teileAnWegen();sichere();schliesse();n?meldeTeilung('',alt,n):melde('Alle Flächen sind schon an den Wegen geteilt.')}
 const nachbarText=n=>n===1?'Eine Nachbarfläche wurde angepasst.':`${n} Nachbarflächen wurden angepasst.`;
 function zeichne(){
-  gObj.clearLayers();
+  gObj.clearLayers();schilder=[];hindernisse=[];
   const aus=modus?.id,mit=modus?.mit,klick=o=>e=>{if(modus||fangTipp)return;L.DomEvent.stopPropagation(e);vonListe=null;waehle(o.id)};
   const inseln=sicht.flaechen===false?null:inselKarte();
   for(const o of daten.objekte){
     if(o.id===aus||mit?.has(o.id))continue;
     if(o.typ==='ansitz'||o.typ==='ort'){
       const [x,y]=o.geometrie.coordinates;
-      L.marker([y,x],{icon:icon(o.typ,o.name||o.art),bubblingMouseEvents:true,alt:o.name||o.art,title:o.name||o.art,zIndexOffset:o.typ==='ansitz'?500:0}).on('click',klick(o)).addTo(gObj);
+      const ort=o.typ==='ort',m=L.marker([y,x],{icon:icon(o.typ,o.name||o.art),bubblingMouseEvents:true,alt:o.name||o.art,title:o.name||o.art,zIndexOffset:o.typ==='ansitz'?500:0}).on('click',klick(o)).addTo(gObj);
+      hindernisse.push({q:[y,x],ort});schilder.push({id:o.id,m,q:[y,x],z:[o.name||o.art],f:600,punkt:true,ort,pri:o.id===gewaehlt?1e9:ort?(o.name?4e8:3e8):6e8});
     }else if(o.typ==='grenze'){
       const p=ringPts(o);p.push(p[0]);
       L.polyline(p,{pane:'grenzen',color:'#fff',weight:4.5,opacity:.75,interactive:false}).addTo(gObj);
@@ -404,15 +410,18 @@ function zeichne(){
       L.polyline(p,{pane:'wege',weight:20,opacity:0}).on('click',klick(o)).addTo(gObj);
       if(o.name){let h=laenge(p)/2,i=1;for(;i<p.length-1;i++){const d=L.latLng(p[i-1]).distanceTo(p[i]);if(d>=h)break;h-=d}
         const t=Math.min(1,h/(L.latLng(p[i-1]).distanceTo(p[i])||1));
-        L.marker([p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1])],{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name)}</b>`,iconSize:[0,0]})}).addTo(gObj)}
+        const q=[p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1])];
+        schilder.push({id:o.id,q,z:[o.name],f:500,lang:p,pri:an?1e9:2e8,m:L.marker(q,{interactive:false,keyboard:false,icon:L.divIcon({className:'fl zu',html:`<b>${esc(o.name)}</b>`,iconSize:[0,0]})}).addTo(gObj)})}
     }else if(sicht.flaechen!==false){
       const gat=o.gatter||o.art==='Eingegatterte Fläche',an=o.id===gewaehlt;
-      const l=L.polygon([ringPts(o),...(inseln.get(o.id)||[]).map(ringPts)],{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?3:gat?2:1,dashArray:gat?'1 5':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:o.art==='Nachbarrevier'?.1:istVorschlag(o)?.24:.32}).on('click',klick(o)).addTo(gObj);
-      if(!istVorschlag(o)||an)L.marker(l.getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name||o.art)}</b>`,iconSize:[0,0]})}).addTo(gObj);
+      L.polygon([ringPts(o),...(inseln.get(o.id)||[]).map(ringPts)],{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?3:gat?2:1,dashArray:gat?'1 5':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:o.art==='Nachbarrevier'?.1:istVorschlag(o)?.24:.32}).on('click',klick(o)).addTo(gObj);
+      {const t=zeilen(o.name||o.art),q=mitte(o,inseln.get(o.id)||[]);
+       schilder.push({id:o.id,q,z:t,f:500,ring:ringPts(o),eigen:!!o.name,pri:an?1e9:(o.name?2.5e8:0)+Flaechen.m2(ringPts(o)),m:L.marker(q,{interactive:false,keyboard:false,icon:L.divIcon({className:'fl zu',html:`<b>${t.map(esc).join('<br>')}</b>`,iconSize:[0,0]})}).addTo(gObj)})}
     }
   }
   for(const e of daten.ereignisse){
     if(e.id===aus||!sichtbar(e))continue;
+    hindernisse.push({q:[e.geometrie.coordinates[1],e.geometrie.coordinates[0]]});
     const [x,y]=e.geometrie.coordinates,t=`${e.art==='strecke'?'Strecke':'Sichtung'}: ${e.wildart}`;
     L.marker([y,x],{icon:evIcon(e,e.id===gewaehlt),bubblingMouseEvents:true,alt:t,title:t,zIndexOffset:e.id===gewaehlt?800:300}).on('click',v=>{if(modus||fangTipp)return;L.DomEvent.stopPropagation(v);vonListe=null;waehleE(e.id)}).addTo(gObj);
     if(e.id===gewaehlt&&e.stand){
@@ -423,6 +432,7 @@ function zeichne(){
       L.marker([(b+y)/2,(a+x)/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'dist',html:meter(L.latLng(b,a).distanceTo([y,x])),iconSize:[64,20]})}).addTo(gObj);
     }
   }
+  beschrifte();
   $('titel').textContent=daten.name;
   const gr=daten.objekte.filter(o=>o.typ==='grenze'),n=daten.objekte.filter(o=>o.typ==='ansitz'&&!o.nachbar).length;
   $('stand').textContent=(gr.length?ha(gr.reduce((s,o)=>s+hektar(ringPts(o)),0)):'Noch keine Grenze')+`, ${n} ${n===1?'Ansitz':'Ansitze'}`;
@@ -461,7 +471,40 @@ function zeige(bounds){
   const o=$('blatt').previousElementSibling&&document.querySelector('header').offsetHeight,u=$('nav').offsetHeight||80;
   karte.fitBounds(bounds,{maxZoom:18,paddingTopLeft:[breit?410:16,o+12],paddingBottomRight:[breit?70:60,(!breit&&!b.hidden?b.offsetHeight:u)+20]});
 }
-const labels=()=>karte.getContainer().classList.toggle('fern',karte.getZoom()<14.5);
+/* ---------- Beschriftung: nur was Platz hat ----------
+   Reihenfolge: Ausgewähltes, Ansitze, Orte, eigene Namen, Wege, dann Flächenarten nach Größe. Eine Flächenart steht nur da, wo sie in ihre Fläche passt. */
+const messer=document.createElement('canvas').getContext('2d'),breiten=new Map(),mitten=new WeakMap();
+const breite=(t,f)=>{const k=f+t;if(!breiten.has(k)){messer.font=f+' 12px -apple-system,system-ui,"SF Pro Text","Segoe UI",Roboto,sans-serif';breiten.set(k,messer.measureText(t).width)}return breiten.get(k)};
+function zeilen(t){ // lange Namen auf zwei möglichst gleich lange Zeilen
+  const w=t.split(' ');if(t.length<14||w.length<2)return [t];let b=null;
+  for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),c=w.slice(i).join(' '),m=Math.max(a.length,c.length);if(!b||m<b.m)b={m,l:[a,c]}}return b.l;
+}
+function mitte(o,inseln){ // Punkt mit dem größten Abstand zum Rand, damit der Name in der Fläche steht und nicht in einer Insel
+  const k=inseln.map(i=>i.id).join()+o.geometrie.coordinates[0].length,m=mitten.get(o.geometrie);if(m&&m.k===k)return m.q;
+  const r=ringPts(o),l=inseln.map(ringPts),b=Flaechen.box(r),co=Math.cos(b[0]*Math.PI/180),kanten=[r,...l].flatMap(x=>x.map((q,i)=>[q,x[(i+1)%x.length]]));let best=-1,z=r[0],s=Math.max(b[2]-b[0],(b[3]-b[1])*co)/14;
+  const pruefePunkt=q=>{if(!drin(r,q[1],q[0])||l.some(x=>drin(x,q[1],q[0])))return;let d=1e9;for(const [a,c] of kanten){const e=Flaechen.kante(q,a,c).d;if(e<d)d=e;if(d<=best)return}best=d;z=q};
+  for(let y=b[0]+s/2;y<b[2];y+=s)for(let x=b[1]+s/co/2;x<b[3];x+=s/co)pruefePunkt([y,x]);
+  for(let n=0;n<3;n++){s/=2;const c=z;for(const u of [-1,0,1])for(const v of [-1,0,1])pruefePunkt([c[0]+u*s,c[1]+v*s/co])}
+  mitten.set(o.geometrie,{k,q:z});return z;
+}
+let schilder=[],hindernisse=[];
+function beschrifte(){
+  if(!karte._loaded)return;const z=karte.getZoom(),sk=z<14.5?.63:z<15.75?.8:1,px=q=>karte.project(q,z),belegt=[];
+  const frei=b=>!belegt.some(c=>b[0]<c[2]&&c[0]<b[2]&&b[1]<c[3]&&c[1]<b[3]);
+  for(const h of hindernisse){const c=px(h.q),r=(h.ort?13:15)*sk;belegt.push(h.ort?[c.x-r,c.y-28*sk,c.x+r,c.y+2]:[c.x-r,c.y-r,c.x+r,c.y+r])}
+  for(const s of schilder.sort((a,b)=>b.pri-a.pri)){
+    const e=s.m.getElement();if(!e)continue;const c=px(s.q),w=Math.max(...s.z.map(t=>breite(t,s.f)))+4,h=14*s.z.length,an=s.id===gewaehlt;let da=false;
+    if(s.punkt){const y=c.y-(s.ort?13:0),r=15*sk+2,lagen={'':[c.x-w/2,c.y+(s.ort?3:r-1)],re:[c.x+r+1,y-7],li:[c.x-r-1-w,y-7],ob:[c.x-w/2,y-r-h-(s.ort?0:-1)]},sym=e.firstElementChild;sym.classList.remove('re','li','ob');
+      for(const [k,[x,o]] of Object.entries(lagen)){const b=[x,o,x+w,o+h];if(!frei(b)&&!(an&&!k))continue;if(k)sym.classList.add(k);belegt.push(b);da=true;break}
+    }else{
+      const b=[c.x-w/2,c.y-h/2,c.x+w/2,c.y+h/2];da=an||frei(b);
+      if(da&&!an&&s.ring){const t=s.eigen?.35:.96,i=(x,y)=>{const l=karte.unproject([c.x+x*w/2*t,c.y+y*h/2*t],z);return drin(s.ring,l.lng,l.lat)};da=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1]].every(([x,y])=>i(x,y))}
+      if(da&&!an&&s.lang)da=w<s.lang.slice(1).reduce((n,q,i)=>n+px(q).distanceTo(px(s.lang[i])),0)*1.2;
+      if(da)belegt.push(b)}
+    e.classList.toggle('zu',!da);
+  }
+}
+const labels=()=>{const k=karte.getContainer().classList,z=karte.getZoom();k.toggle('fern',z<14.5);k.toggle('weit',z<15.75);beschrifte()};
 karte.on('zoomend',labels);
 karte.on('moveend',()=>{const c=karte.getCenter();sicht.mitte=[c.lat,c.lng,karte.getZoom()];merkeSicht()});
 const merkeSicht=()=>schreib(KEY+'.sicht',JSON.stringify(sicht));
