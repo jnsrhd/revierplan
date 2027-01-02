@@ -222,9 +222,11 @@ function speichere(d,erg,text,vorher){
 }
 function uebernimm(erg){
   const vorher=localStorage.getItem(KEY),d=lies();if(!d)return;const jetzt=new Date().toISOString(),bleibt=d.objekte.filter(o=>!offen(o));
-  const v=E.vorschlaege(erg,grenzen(d),bleibt.filter(o=>o.typ==='flaeche'&&o.art!=='Nachbarrevier').map(ring));if(!v.length)return info('Keine neuen Flächen','Dein Revier ist schon vollständig eingeteilt.');
+  const v=E.vorschlaege(erg,grenzen(d),bleibt.filter(o=>o.typ==='flaeche'&&o.art!=='Nachbarrevier').map(ring));
+  const eigen=bleibt.filter(o=>o.typ==='flaeche').map(o=>({id:o.id,ring:ring(o),fest:true})),frei=v.flatMap(x=>{const r=Flaechen.platziere(x.ring,eigen).x;return r.length===1&&r[0]===x.ring?[x]:r.filter(q=>Flaechen.m2(q)>300).map(q=>({...x,ring:q}))}); // eigene Flächen gehen vor
+  if(!frei.length)return info('Keine neuen Flächen','Dein Revier ist schon vollständig eingeteilt.');
   const zahl=([a,b])=>[+b.toFixed(7),+a.toFixed(7)],id=Date.now().toString(36);
-  const neu=v.map((x,i)=>({id:`v${id}-${i}`,typ:'flaeche',art:x.art,name:'',notiz:'',gatter:false,quelle:'vorschlag',von:'ich',angelegt:jetzt,geaendert:jetzt,geometrie:{type:'Polygon',coordinates:[[...x.ring,x.ring[0]].map(zahl)]}}));
+  const neu=frei.map((x,i)=>({id:`v${id}-${i}`,typ:'flaeche',art:x.art,name:'',notiz:'',gatter:false,quelle:'vorschlag',von:'ich',angelegt:jetzt,geaendert:jetzt,geometrie:{type:'Polygon',coordinates:[[...x.ring,x.ring[0]].map(zahl)]}}));
   d.objekte=[...bleibt.filter(o=>o.typ==='grenze'),...neu,...bleibt.filter(o=>o.typ!=='grenze')];speichere(d,erg,`${neu.length} Flächen übernommen`,vorher);
 }
 function entferne(erg){const vorher=localStorage.getItem(KEY),d=lies();if(!d)return;const n=d.objekte.length;d.objekte=d.objekte.filter(o=>!offen(o));speichere(d,erg,`${n-d.objekte.length} Vorschläge entfernt`,vorher)}

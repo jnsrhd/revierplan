@@ -11,8 +11,8 @@
 <style>/*LEAFLET_CSS*/</style>
 <style>
 :root{color-scheme:light;--grund:#f2f2f7;--karte:#fff;--ink:#000;--leise:#6c6c70;--linie:#3c3c432e;--tint:#0070eb;--flaeche:#7676801f;--glas:#f9f9f9d1;--kopfgrund:#f9f9f9;--rot:#d9281f;--orange:#f07800;--schatten:0 1px 3px #0000001f,0 4px 16px #0000001f;
---unten:env(safe-area-inset-bottom,0px);--oben:env(safe-area-inset-top,0px);--kopf:calc(48px + var(--oben));--fuss:calc(54px + var(--unten))}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--grund:#1c1c1e;--karte:#2c2c2e;--ink:#fff;--leise:#aeaeb2;--linie:#54545899;--tint:#409cff;--flaeche:#7676803d;--glas:#1e1e20cc;--kopfgrund:#1e1e20;--rot:#ff6961;--schatten:0 1px 3px #0006,0 4px 16px #0006}
+--unten:env(safe-area-inset-bottom,0px);--oben:env(safe-area-inset-top,0px);--kopf:calc(48px + var(--oben));--navu:max(14px,calc(var(--unten) - 10px));--fuss:calc(var(--navu) + 68px);--klar:#ffffffb8;--glanz:#ffffffb3}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--grund:#1c1c1e;--karte:#2c2c2e;--ink:#fff;--leise:#aeaeb2;--linie:#54545899;--tint:#409cff;--flaeche:#7676803d;--glas:#1e1e20cc;--klar:#1e1e20a8;--glanz:#ffffff2e;--kopfgrund:#1e1e20;--rot:#ff6961;--schatten:0 1px 3px #0006,0 4px 16px #0006}
  .seg label:has(:checked){background:#636366!important}
  .leaflet-tile-pane{filter:brightness(.72) contrast(1.05)}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -23,9 +23,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;color:var(--tint)}
 button:active{opacity:.5}button:disabled{opacity:.35;cursor:default}
 :is(button,input,select,textarea):focus-visible{outline:2px solid var(--tint);outline-offset:2px}
-header,nav{position:absolute;left:0;right:0;z-index:6;background:var(--glas);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+header{left:0;right:0;z-index:6}
 /* Kopf deckend und fixed ohne backdrop-filter: Sonst legt iOS ab 26 in der installierten App seine eigene Unschärfe über den Titel. */
-header{position:fixed;top:0;-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--kopfgrund);height:var(--kopf);padding:var(--oben) 8px 0;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;border-bottom:.5px solid var(--linie);text-align:center}
+header{position:fixed;top:0;background:var(--kopfgrund);height:var(--kopf);padding:var(--oben) 8px 0;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;border-bottom:.5px solid var(--linie);text-align:center}
 header div{grid-column:2}
 header h1{font-size:17px;line-height:1.2;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header p{margin:0;font-size:12px;line-height:1.3;color:var(--leise)}
@@ -33,13 +33,16 @@ header button{width:44px;height:44px;display:grid;place-items:center}header svg{
 main{position:absolute;inset:0}
 #karte{position:absolute;inset:0;background:#e5e5ea;z-index:0;font:inherit}
 .leaflet-top{top:var(--kopf)}.leaflet-bottom{bottom:var(--fuss)}
-#google{position:absolute;left:0;right:0;top:0;bottom:var(--fuss);z-index:0;pointer-events:none}#google a{pointer-events:auto}
+#google{position:absolute;inset:0;z-index:0;pointer-events:none}#google a{pointer-events:auto}#google a[href*="maps.google.com/maps"]{display:block!important}#google a[href*="maps.google.com/maps"],#google .gm-style-cc{transform:translateY(calc(-1*var(--fuss)))}
 .google{--gab:26px}.google .leaflet-bottom{bottom:calc(var(--fuss) + var(--gab))}
 .leaflet-container .leaflet-control-attribution{font-size:10px;line-height:1.3;padding:1px 6px;color:#444;background:#ffffffa6}
 .leaflet-control-scale-line{border:1px solid #333;border-top:0;background:none;font-size:10px;color:#222;text-shadow:0 0 2px #fff,0 0 2px #fff}
-nav{bottom:0;height:var(--fuss);padding:0 4px var(--unten);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:.5px solid var(--linie)}
-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:var(--ink)}
-nav svg{width:25px;height:25px;color:var(--tint)}
+nav{position:absolute;z-index:6;left:16px;right:16px;bottom:var(--navu);height:62px;display:flex;gap:10px;justify-content:center;pointer-events:none}
+.reiter,#plus{pointer-events:auto;background:var(--klar);-webkit-backdrop-filter:blur(14px) saturate(190%);backdrop-filter:blur(14px) saturate(190%);border-radius:31px;box-shadow:inset 0 0 0 .5px var(--glanz),inset 0 1px 1px var(--glanz),0 6px 24px #00000038}
+.reiter{flex:1;max-width:380px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px}
+.reiter button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:27px;font-size:11px;font-weight:600;color:var(--ink)}
+.reiter svg{width:26px;height:26px}.reiter .an{color:var(--tint);background:var(--flaeche)}
+#plus{flex:none;width:62px;display:grid;place-items:center;color:var(--tint)}#plus svg{width:28px;height:28px}
 svg{stroke-width:1.7}
 .stapel{position:absolute;right:10px;top:calc(var(--kopf) + 10px);z-index:5;width:44px;border-radius:11px;overflow:hidden;background:var(--glas);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:var(--schatten)}
 .rund{display:grid;place-items:center;width:44px;height:44px}.rund+.rund{border-top:.5px solid var(--linie)}.rund svg{width:22px;height:22px}
@@ -48,10 +51,10 @@ svg{stroke-width:1.7}
 #wind::after{content:"";position:absolute;inset:-4px}
 #wind svg{width:18px;height:18px;flex:none;color:var(--tint)}#wind.alt,#wind.alt svg{color:var(--leise)}
 #blatt,#leiste{position:absolute;z-index:10;left:0;right:0;bottom:0;background:var(--grund);box-shadow:0 -1px 20px #0000002e}
-#blatt{max-height:72%;overflow:auto;overscroll-behavior:contain;border-radius:13px 13px 0 0;padding:0 16px calc(20px + var(--unten));animation:hoch .28s cubic-bezier(.2,.8,.2,1)}
+#blatt{max-height:72%;overflow:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;padding:0 16px calc(20px + var(--unten));animation:hoch .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes hoch{from{transform:translateY(40px);opacity:0}}
 @media(prefers-reduced-motion:reduce){#blatt{animation:none}}
-#leiste{border-radius:13px 13px 0 0;padding:14px 16px calc(14px + var(--unten))}
+#leiste{border-radius:26px 26px 0 0;padding:14px 16px calc(14px + var(--unten))}
 #leiste p{margin:0 0 12px;text-align:center;font-size:15px}#leiste .warn{color:var(--rot);font-weight:600}
 @media(min-width:760px){#blatt{left:16px;right:auto;bottom:auto;top:calc(var(--kopf) + 16px);width:380px;max-height:calc(100% - var(--kopf) - var(--fuss) - 32px);border-radius:13px}#wind{left:auto;right:64px}#leiste{left:50%;right:auto;transform:translateX(-50%);width:440px;bottom:16px;border-radius:13px}}
 @media(max-width:759px){#blatt.halb{max-height:47%}#blatt::before{content:"";position:sticky;top:0;display:block;width:36px;height:5px;margin:0 auto -5px;border-radius:3px;background:var(--leise);opacity:.45;z-index:3;transform:translateY(5px)}}
@@ -61,6 +64,8 @@ svg{stroke-width:1.7}
 .kopf.form{display:grid;grid-template-columns:1fr auto 1fr}.kopf.form h2{font-size:17px;font-weight:600;letter-spacing:0;text-align:center}.kopf.form button{min-height:32px;text-align:left}.kopf.form .haupt{text-align:right;font-weight:600;background:none;color:var(--tint);padding:0;width:auto}
 #blatt h3{margin:22px 16px 6px;font-size:13px;font-weight:400;color:var(--leise)}
 #blatt p{margin:2px 0 8px;font-size:15px}#blatt .leise{color:var(--leise)}#blatt p.fuss{margin:6px 16px 0;font-size:13px;color:var(--leise)}
+.punkt i{flex:none;width:30px;height:30px;border-radius:8px;color:#fff;display:grid;place-items:center}.punkt i svg{width:20px;height:20px}#blatt .punkt{justify-content:flex-start;gap:12px;min-height:52px}.punkt b{flex:1;font-weight:400;color:var(--ink)}.punkt span{flex:none;max-width:45%}.liste button.ohne{padding-right:16px}.liste button.ohne::after{display:none}
+#rueck{flex:none;width:30px;height:30px;margin:0 -4px 0 -6px;display:grid;place-items:center;position:relative}#rueck::after{content:"";position:absolute;inset:-7px}#rueck svg{width:24px;height:24px;stroke-width:2.4}
 .notiz{white-space:pre-wrap;overflow-wrap:anywhere}#blatt .warnung{color:var(--rot);font-weight:600}
 .gr{background:var(--karte);border-radius:11px;overflow:hidden;margin-top:12px}h3+.gr{margin-top:0}
 .gr>*{position:relative}.gr>*+*::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--linie)}
@@ -127,23 +132,20 @@ fieldset{border:0;padding:12px 16px;margin:0}legend{float:left;width:100%;paddin
 <div class="stapel">
 <button class="rund" id="gps" aria-label="Mein Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
 <button class="rund" id="ebenen" aria-label="Kartenansicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg></button>
-<button class="rund" id="drei" aria-label="3D-Karte"><b style="font-size:15px">3D</b></button>
-<button class="rund" id="hot" aria-label="Hotspots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z"/></svg></button>
-<button class="rund" id="suche" aria-label="Ort suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
 </div>
 <button id="wind" aria-label="Windrichtung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-6 6 6-6 6 6"/></svg><span>Wind</span></button>
 <section id="blatt" hidden></section>
 <div id="meldung" role="status" hidden></div>
 </main>
-<nav id="nav">
-<button data-neu="grenze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="m5 6 9-3 6 8-4 9-11-2z" stroke-dasharray="4 2"/></svg>Grenze</button>
-<button data-neu="ansitz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M5 8 12 3l7 5M7 8v5h10V8M8 13 5 21m11-8 3 8M7 17h10"/></svg>Ansitz</button>
-<button data-neu="flaeche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="m4 7 8-4 8 5-2 11-12 1zM5 14l9-10M6 19 19 8"/></svg>Fläche</button>
-<button data-neu="ort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2"/></svg>Ort</button>
-<button id="neu-e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5zM9 9h6M12 11v7m-3.500-3.500h7"/></svg>Ereignis</button>
-</nav>
+<nav id="nav" aria-label="Bereiche"><div class="reiter">
+<button id="zur-karte" class="an" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3.200 3.600 5A1 1 0 0 0 3 6v13.600a1 1 0 0 0 1.300 1L9 19zM10.500 3.200v15.700l3 1.900V5.100zM15 5v15.800l5.400-1.800a1 1 0 0 0 .6-1V4.400a1 1 0 0 0-1.300-1z"/></svg>Karte</button>
+<button id="drei"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.300 3.800 6.700 12 11.200l8.200-4.500zM3 8.200v8.600l8.200 4.700v-8.800zM21 8.200v8.600l-8.200 4.700v-8.800z"/></svg>3D</button>
+<button id="hot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.800c1 4.200 7 6.400 7 12.600a7 7 0 0 1-14 0c0-3.400 2.300-4.600 2.300-7.800 2.100 1 3.200 2.400 3.200 4.400 1.300-2.300 1.500-5.200 1.500-9.200z"/></svg>Hotspots</button>
+<button id="suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.800"/><path d="m15.700 15.700 5.300 5.300"/></svg>Suchen</button>
+</div><button id="plus" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button></nav>
 <div id="leiste" hidden></div>
 <script>/*LEAFLET_JS*/</script>
+<script>/*FLAECHEN_JS*/</script>
 <script>/*VORSCHAU*/</script>
 <script>
 {
@@ -277,13 +279,13 @@ function googleLaden(){
 }
 function googleBlatt(){
   const k=gKey();
-  blatt(kopf('Google-Satellitenbild')+`${gStand==='fehler'?'<p>Google lehnt den gespeicherten Schlüssel ab. Bitte prüfe ihn.</p>':''}<form id="g-f"><div class="gr"><label class="f suchf"><input id="g-key" aria-label="Google-Schlüssel" placeholder="Schlüssel einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(k||'')}"></label></div><div class="k"><button class="haupt" type="submit">Sichern</button></div></form>
+  blatt(kopf('Google-Satellitenbild',true)+`${gStand==='fehler'?'<p>Google lehnt den gespeicherten Schlüssel ab. Bitte prüfe ihn.</p>':''}<form id="g-f"><div class="gr"><label class="f suchf"><input id="g-key" aria-label="Google-Schlüssel" placeholder="Schlüssel einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(k||'')}"></label></div><div class="k"><button class="haupt" type="submit">Sichern</button></div></form>
    ${k?'<div class="k"><button id="g-weg" class="weg">Schlüssel entfernen</button></div>':''}
    <p class="fuss"><a href="https://developers.google.com/maps/documentation/javascript/demo-key" target="_blank" rel="noopener">Testschlüssel bei Google holen</a>, kostenlos und ohne Zahlungsdaten.</p>
    <p class="fuss">Der Schlüssel bleibt auf diesem Gerät und kommt nicht in die Sicherung. Beim Ansehen erfährt Google den Kartenausschnitt.</p>
    <p class="fuss">Google untersagt das Nachzeichnen auf seinen Bildern. Beim Einzeichnen erscheint deshalb das bisherige Luftbild.</p>
    <p class="fuss">Für die Google-Inhalte gelten die <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener">Nutzungsbedingungen von Google Maps</a> und die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Datenschutzerklärung von Google</a>.</p>`,
-   {'g-weg':()=>{schreib(KEY+'.google',null);location.reload()}});
+   {rueck:()=>$('ebenen').click(),'g-weg':()=>{schreib(KEY+'.google',null);location.reload()}});
   $('g-f').onsubmit=e=>{e.preventDefault();const w=$('g-key').value.trim();
    if(!/^[\w-]{20,80}$/.test(w))return melde('Das sieht nicht nach einem Google-Schlüssel aus.');
    if(!schreib(KEY+'.google',w))return melde('Der Schlüssel ließ sich nicht speichern.');
@@ -303,11 +305,39 @@ const icon=(typ,name)=>L.divIcon({className:'',html:`<div class="sym">${SYM[typ]
 let modus=null,gewaehlt=null;
 if(!V){GRUND.luft[1].on('add remove',()=>setTimeout(googleZeigen));setTimeout(googleZeigen)}
 
+/* ---------- Flächen ohne Überlappung (Rechenkern in flaechen.js) ---------- */
+const istFlaeche=o=>o.typ==='flaeche',fest=o=>!!o.nachbar||o.art==='Nachbarrevier'; // fremde Reviere werden nie verändert
+function inselKarte(){ // Fläche -> Flächen, die direkt in ihr liegen
+  const l=daten.objekte.filter(istFlaeche).map(o=>{const r=ringPts(o);return {o,r,b:Flaechen.box(r),m:Flaechen.m2(r)}}).sort((a,b)=>a.m-b.m),aus=new Map();
+  l.forEach((k,i)=>{const g=l.slice(i+1).find(g=>g.o.art!=='Nachbarrevier'&&Flaechen.insel(k.r,g.r,k.b,g.b));if(g)aus.set(g.o.id,[...(aus.get(g.o.id)||[]),k.o])});
+  return aus;
+}
+const inhalt=o=>hektar(ringPts(o))-(o.typ==='flaeche'?(inselKarte().get(o.id)||[]).reduce((s,i)=>s+hektar(ringPts(i)),0):0);
+/* Die Fläche id gilt, überdeckte Nachbarn weichen. weichen: umgekehrt. nur: Auswahl der anderen. Gibt die Zahl der geänderten Nachbarn zurück. */
+function ordne(id,weichen=false,nur=()=>true){
+  const x=obj(id),t=new Date().toISOString(),{x:X,neu}=Flaechen.platziere(ringPts(x),daten.objekte.filter(o=>istFlaeche(o)&&o!==x&&nur(o)).map(o=>({id:o.id,ring:ringPts(o),fest:fest(o)})),weichen||fest(x));
+  const teile=(o,l)=>l.map((q,i)=>({...o,id:i?neuId():o.id,name:i?'':o.name,geometrie:polygon(q),geaendert:t}));
+  daten.objekte=daten.objekte.flatMap(o=>o===x?(X.length>1||X[0].length!==ringPts(x).length||Math.abs(Flaechen.m2(X[0])-Flaechen.m2(ringPts(x)))>1?teile(o,X):[o]):neu.has(o.id)?teile(o,neu.get(o.id)):[o]);
+  return neu.size;
+}
+function ueberlappungen(){ // Paare, oben liegende Fläche zuerst
+  const l=daten.objekte.filter(istFlaeche).map(o=>({o,r:ringPts(o)})),aus=[];
+  for(let i=l.length-1;i>0;i--)for(let j=i-1;j>=0;j--)if(!(fest(l[i].o)&&fest(l[j].o))&&Flaechen.stoert(l[i].r,l[j].r)>Flaechen.MIN)aus.push([l[i].o,l[j].o]);
+  return aus;
+}
+function bereinige(){
+  const alt=daten.objekte,n=ueberlappungen().length,ids=alt.filter(istFlaeche).map(o=>o.id).reverse();
+  ids.forEach((id,i)=>{const unter=new Set(ids.slice(i+1));if(obj(id))ordne(id,false,o=>unter.has(o.id))});
+  const rest=ueberlappungen(),name=o=>`„${o.name||o.art}“`; // deckungsgleiche Flächen: nie von selbst löschen
+  sichere();schliesse();melde(rest.length?`${name(rest[0][0])} und ${name(rest[0][1])} liegen genau übereinander. Bitte lösche eine davon.`:`${n} ${n===1?'Überlappung':'Überlappungen'} bereinigt.`,'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()});
+}
+const nachbarText=n=>n===1?'Eine Nachbarfläche wurde angepasst.':`${n} Nachbarflächen wurden angepasst.`;
 function zeichne(){
   gObj.clearLayers();
-  const aus=modus?.id, klick=o=>e=>{if(modus)return;L.DomEvent.stopPropagation(e);waehle(o.id)};
+  const aus=modus?.id,mit=modus?.mit,klick=o=>e=>{if(modus||fangTipp)return;L.DomEvent.stopPropagation(e);vonListe=null;waehle(o.id)};
+  const inseln=sicht.flaechen===false?null:inselKarte();
   for(const o of daten.objekte){
-    if(o.id===aus)continue;
+    if(o.id===aus||mit?.has(o.id))continue;
     if(o.typ==='ansitz'||o.typ==='ort'){
       const [x,y]=o.geometrie.coordinates;
       L.marker([y,x],{icon:icon(o.typ,o.name||o.art),bubblingMouseEvents:true,alt:o.name||o.art,title:o.name||o.art,zIndexOffset:o.typ==='ansitz'?500:0}).on('click',klick(o)).addTo(gObj);
@@ -331,14 +361,14 @@ function zeichne(){
         L.marker([p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1])],{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name)}</b>`,iconSize:[0,0]})}).addTo(gObj)}
     }else if(sicht.flaechen!==false){
       const gat=o.gatter||o.art==='Eingegatterte Fläche',an=o.id===gewaehlt;
-      const l=L.polygon(ringPts(o),{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?3:gat?2:1,dashArray:gat?'1 5':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:o.art==='Nachbarrevier'?.1:istVorschlag(o)?.24:.32}).on('click',klick(o)).addTo(gObj);
+      const l=L.polygon([ringPts(o),...(inseln.get(o.id)||[]).map(ringPts)],{pane:'flaechen',color:gat?'#111':an?'#fff':FARBE[o.art]||'#c8c8c8',weight:an?3:gat?2:1,dashArray:gat?'1 5':null,fillColor:FARBE[o.art]||'#c8c8c8',fillOpacity:o.art==='Nachbarrevier'?.1:istVorschlag(o)?.24:.32}).on('click',klick(o)).addTo(gObj);
       if(!istVorschlag(o)||an)L.marker(l.getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'fl',html:`<b>${esc(o.name||o.art)}</b>`,iconSize:[0,0]})}).addTo(gObj);
     }
   }
   for(const e of daten.ereignisse){
     if(e.id===aus||!sichtbar(e))continue;
     const [x,y]=e.geometrie.coordinates,t=`${e.art==='strecke'?'Strecke':'Sichtung'}: ${e.wildart}`;
-    L.marker([y,x],{icon:evIcon(e,e.id===gewaehlt),bubblingMouseEvents:true,alt:t,title:t,zIndexOffset:e.id===gewaehlt?800:300}).on('click',v=>{if(modus)return;L.DomEvent.stopPropagation(v);waehleE(e.id)}).addTo(gObj);
+    L.marker([y,x],{icon:evIcon(e,e.id===gewaehlt),bubblingMouseEvents:true,alt:t,title:t,zIndexOffset:e.id===gewaehlt?800:300}).on('click',v=>{if(modus||fangTipp)return;L.DomEvent.stopPropagation(v);vonListe=null;waehleE(e.id)}).addTo(gObj);
     if(e.id===gewaehlt&&e.stand){
       const [a,b]=e.stand.coordinates;
       L.polyline([[b,a],[y,x]],{pane:'ringe',color:'#fff',weight:4,opacity:.8,interactive:false}).addTo(gObj);
@@ -391,33 +421,34 @@ karte.on('moveend',()=>{const c=karte.getCenter();sicht.mitte=[c.lat,c.lng,karte
 const merkeSicht=()=>schreib(KEY+'.sicht',JSON.stringify(sicht));
 
 /* ---------- Blatt und Meldung ---------- */
-let uhr;
+let uhr,vonListe=null,fangTipp=null; // vonListe: öffnet die Liste wieder, aus der ein Eintrag geöffnet wurde
 function melde(t,knopf,fn){
   clearTimeout(uhr);const m=$('meldung');m.textContent='';const s=document.createElement('span');s.textContent=t;m.append(s);
   const b=document.createElement('button');b.textContent=knopf||'OK';b.onclick=()=>{m.hidden=true;fn&&fn()};m.append(b);
   m.hidden=false;uhr=setTimeout(()=>m.hidden=true,knopf?9000:6000);
 }
 function blatt(html,ev={}){
-  fangBild?.remove();fangBild=null;
+  fangBild?.remove();fangBild=null;fangTipp=null;
   const b=$('blatt');b.onchange=null;b.innerHTML=html;b.hidden=false;b.scrollTop=0;b.classList.remove('halb');
   for(const k in ev){const e=b.querySelector('#'+k);if(e)e.onclick=ev[k]}
   const z=b.querySelector('#zu');if(z&&!ev.zu)z.onclick=schliesse;
+  const h=b.querySelector('#rueck');if(h&&!ev.rueck)h.onclick=()=>{const l=vonListe;schliesse();l?.()};
 }
 {let y0=null,dy=0;const b=$('blatt'); // Blatt am Kopf nach unten wischen schließt es, Formulare bleiben offen
  b.addEventListener('touchstart',e=>{y0=e.target.closest('.kopf')&&$('zu')&&innerWidth<760&&e.touches.length===1?e.touches[0].clientY:null;dy=0},{passive:true});
  b.addEventListener('touchmove',e=>{if(y0===null)return;e.preventDefault();dy=Math.max(0,e.touches[0].clientY-y0);b.style.transform=`translateY(${dy}px)`},{passive:false});
  const ende=()=>{if(y0===null)return;y0=null;b.style.transform='';if(dy>70)$('zu')?.click()};b.addEventListener('touchend',ende);b.addEventListener('touchcancel',()=>{dy=0;ende()})}
-function schliesse(){$('blatt').hidden=true;gewaehlt=null;ringe(null);zeichne()}
+function schliesse(){$('blatt').hidden=true;vonListe=fangTipp=null;fangBild?.remove();fangBild=null;gewaehlt=null;ringe(null);zeichne()}
 const AKT={hier:['Ereignis','<path d="M5 3h11l3 3v15H5zM9 9h6M12 11v7m-3.500-3.500h7"/>'],aendern:['Bearbeiten','<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/>'],form:['Verschieben','<path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"/>'],ecken:['Form ändern','<path d="M5 7l12-2 2 12-11 2z"/><circle cx="5" cy="7" r="1.800"/><circle cx="17" cy="5" r="1.800"/><circle cx="19" cy="17" r="1.800"/><circle cx="8" cy="19" r="1.800"/>'],halb:['Teilen','<path d="M5 5h14v14H5z"/><path d="M9 21 15 3" stroke-dasharray="3 2.500"/>'],eins:['Vereinen','<path d="M4 4h10v10H4zM10 10h10v10H10z"/>'],teil:['Teilfläche','<path d="M12 5v14M5 12h14"/>'],fang:['Kugelfang','<path d="M3 19c4 0 5-9 9-9s5 9 9 9M3 7h9m-2.500-2.500L12 7 9.500 9.500"/>'],loesch:['Löschen','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>']};
 const akt=(...l)=>`<div class="akt">${l.filter(Boolean).map(k=>{const [id,a=id]=k.split(':'),[t,p]=AKT[a];return `<button id="${id}"${id==='loesch'?' class="weg"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${t}</button>`}).join('')}</div>`;
 const fkopf=(t,o)=>`<div class="kopf form"><button type="button" id="ab">Abbrechen</button><h2>${t}</h2><button class="haupt" type="submit">Sichern</button></div>`;
-const kopf=t=>`<div class="kopf"><h2>${esc(t)}</h2><button id="zu" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 4l16 16M20 4 4 20"/></svg></button></div>`;
+const kopf=(t,zur)=>`<div class="kopf">${zur?`<button id="rueck" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button>`:''}<h2>${esc(t)}</h2><button id="zu" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 4l16 16M20 4 4 20"/></svg></button></div>`;
 function waehle(id){
   const o=obj(id);if(!o)return schliesse();
   gewaehlt=id;ringe(null);zeichne();
   const pkt=o.geometrie.type==='Point',name=o.name||o.art||WORT[o.typ];
-  const info=[o.typ==='grenze'||o.art===name?'':o.art,pkt?'':o.typ==='weg'?meter(laenge(linPts(o))):ha(hektar(ringPts(o))),o.art==='Schneise'&&o.typ==='weg'?`${(+o.breite||6).toLocaleString('de-DE')} m breit`:'',o.geplant&&o.art==='Schneise'?'geplant':'',o.gatter?'eingegattert':'',istVorschlag(o)?'automatischer Vorschlag':'',o.nachbar&&o.art!=='Nachbarrevier'?'von '+o.nachbar:''].filter(Boolean).join(', ');
-  blatt(kopf(name)+`${info?`<p class="leise">${esc(info)}</p>`:''}${o.notiz?`<p class="notiz">${esc(o.notiz)}</p>`:''}
+  const info=[o.typ==='grenze'||o.art===name?'':o.art,pkt?'':o.typ==='weg'?meter(laenge(linPts(o))):ha(inhalt(o)),o.art==='Schneise'&&o.typ==='weg'?`${(+o.breite||6).toLocaleString('de-DE')} m breit`:'',o.geplant&&o.art==='Schneise'?'geplant':'',o.gatter?'eingegattert':'',istVorschlag(o)?'automatischer Vorschlag':'',o.nachbar&&o.art!=='Nachbarrevier'?'von '+o.nachbar:''].filter(Boolean).join(', ');
+  blatt(kopf(name,vonListe)+`${info?`<p class="leise">${esc(info)}</p>`:''}${o.notiz?`<p class="notiz">${esc(o.notiz)}</p>`:''}
    ${akt(o.typ==='ansitz'&&'hier','aendern',pkt?'form':'form:ecken',o.typ==='grenze'&&'teil',o.typ==='flaeche'&&'halb',o.typ==='flaeche'&&'eins',o.typ==='ansitz'&&!V&&'fang','loesch')}`,{
    aendern:()=>formular(o.typ,o.geometrie,o),
    form:()=>pkt?setzeObjekt(o.typ,o):ecken(o.typ,o),
@@ -452,9 +483,10 @@ function formular(typ,geo,o,art){
     if(arten)n.art=$('f-art').value;if(typ==='flaeche')n.gatter=$('f-gatter').checked;
     if(typ==='weg'){if(n.art==='Schneise'){n.breite=Math.min(60,Math.max(1,+$('f-breite').value||6));n.geplant=$('f-geplant').checked}else{delete n.breite;delete n.geplant}}
     if($('f-revier'))daten.name=w('f-revier')||'Mein Revier';
-    o?daten.objekte[daten.objekte.findIndex(x=>x.id===o.id)]=n:daten.objekte.push(n);
+    const alt=daten.objekte;daten.objekte=o?alt.map(x=>x.id===o.id?n:x):[...alt,n];
+    const z=!o&&typ==='flaeche'?ordne(n.id):0;
     sichere();ende();
-    if(typ==='ansitz')waehle(n.id);else{schliesse();melde(`${n.name||n.art||WORT[typ]} gespeichert.`)}
+    if(typ==='ansitz')waehle(n.id);else{schliesse();const t=`${n.name||n.art||WORT[typ]} gespeichert.`;z?melde(t+' '+nachbarText(z),'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()}):melde(t)}
   };
 }
 
@@ -518,30 +550,43 @@ async function raster(l,r){
 async function hoeheAn(l){const g=await raster(l,3);return g[24]}
 /* KUGELFANG-ANFANG
  Reine Geometrie: trifft die verlängerte Schusslinie hinter dem Ziel auf Boden, und wie steil?
+ Der Auftreffwinkel gilt zur tatsächlichen Hangneigung an der Auftreffstelle, nicht zu ebenem Boden. Neigung: geglättete Höhen (5 m Mittel), Steigung über 6 m.
  g: Raster in 1 m, n: Kantenlänge, mh: Mündung über Boden, R: Reichweite. Ergebnis je Grad und 2 m:
  1 mindestens 10 Grad, 2 fünf bis zehn Grad, 3 unter fünf Grad, 4 in 100 m kein Boden, 5 verdeckt. */
-function kugelfang(g,n,mh,R){
-  const c=(n-1)/2,W=c-4,aus=new Uint8Array(360*(R/2)),p=new Float32Array(W+1);
+function schussbahn(g,n,mh,az){ // Geländeprofil in Richtung az (Grad) mit Auftreffpunkt für ein Ziel in d Metern und z Metern Höhe
+  const c=(n-1)/2,W=c-4,p=new Float32Array(W+1),dx=Math.sin(az*Math.PI/180),dy=-Math.cos(az*Math.PI/180); // Bildzeilen laufen nach Süden
   const H=(x,y)=>{const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,i=b*n+a;return (g[i]*(1-u)+g[i+1]*u)*(1-v)+(g[i+n]*(1-u)+g[i+n+1]*u)*v};
+  for(let k=0;k<=W;k++)p[k]=H(c+dx*k,c+dy*k);
+  const zm=p[0]+mh;
+  return {p,zm,treffer(d,z){
+    const s=(p[d]+z-zm)/d;
+    for(let k=d+1;k<=Math.min(W-3,d+100);k++)if(p[k]>=zm+s*k){
+      const x=c+dx*k,y=c+dy*k,gx=(H(x+3,y)-H(x-3,y))/6,gy=(H(x,y+3)-H(x,y-3))/6,a=gx*dx+gy*dy;
+      return {k,hang:Math.atan(a)*180/Math.PI,w:Math.asin(Math.min(1,Math.max(0,(a-s)/Math.sqrt((1+s*s)*(1+gx*gx+gy*gy)))))*180/Math.PI};
+    }
+    return null;
+  }};
+}
+const ZIELE=[.4,1]; // tief und hoch getroffen, die schlechtere Antwort zählt
+function kugelfang(g,n,mh,R){
+  const aus=new Uint8Array(360*(R/2));
   for(let az=0;az<360;az++){
-    const dx=Math.sin(az*Math.PI/180),dy=-Math.cos(az*Math.PI/180); // Bildzeilen laufen nach Süden
-    for(let k=0;k<=W;k++)p[k]=H(c+dx*k,c+dy*k);
-    const zm=p[0]+mh;let sperre=-Infinity;
+    const b=schussbahn(g,n,mh,az);let sperre=-Infinity;
     for(let d=2;d<=R;d+=2){
-      for(const k of [d-3,d-2])if(k>0)sperre=Math.max(sperre,(p[k]-zm)/k);
+      for(const k of [d-3,d-2])if(k>0)sperre=Math.max(sperre,(b.p[k]-b.zm)/k);
       let klasse=0;
-      for(const ziel of [.4,1]){ // tief und hoch getroffen, die schlechtere Antwort zählt
-        const s=(p[d]+ziel-zm)/d;if(sperre>s)continue;
-        let w=-1;
-        for(let k=d+1;k<=Math.min(W-3,d+100);k++)if(p[k]>=zm+s*k){
-          const x=c+dx*k,y=c+dy*k,gx=(H(x+3,y)-H(x-3,y))/6,gy=(H(x,y+3)-H(x,y-3))/6;
-          w=Math.asin(Math.min(1,Math.max(0,(gx*dx+gy*dy-s)/Math.sqrt((1+s*s)*(1+gx*gx+gy*gy)))))*180/Math.PI;break;
-        }
-        klasse=Math.max(klasse,w<0?4:w>=10?1:w>=5?2:3);
+      for(const z of ZIELE){
+        if(sperre>(b.p[d]+z-b.zm)/d)continue;
+        const t=b.treffer(d,z);klasse=Math.max(klasse,!t?4:t.w>=10?1:t.w>=5?2:3);
       }
       aus[az*(R/2)+d/2-1]=klasse||5;
     }
   }
+  return aus;
+}
+function pruefeZiel(g,n,mh,az,d){ // ein einzelnes Ziel: null = verdeckt, sonst der schlechtere Treffer {k,hang,w} oder {} ohne Boden
+  const b=schussbahn(g,n,mh,az);let sperre=-Infinity,aus=null;for(let k=1;k<=d-2;k++)sperre=Math.max(sperre,(b.p[k]-b.zm)/k);
+  for(const z of ZIELE){if(sperre>(b.p[d]+z-b.zm)/d)continue;const t=b.treffer(d,z)||{};if(!aus||!t.k||aus.k&&t.w<aus.w)aus=t}
   return aus;
 }
 /* KUGELFANG-ENDE */
@@ -550,9 +595,10 @@ let fangBild=null;
 async function zeigeKugelfang(id){
   const o=obj(id),[x,y]=o.geometrie.coordinates,l=L.latLng(y,x),R=200;
   const mh=o.muendung??MUENDUNG[o.art]??2;
-  blatt(kopf('Kugelfang im Gelände')+`<p class="warnung"><b>Nur ein Geländehinweis, keine Freigabe für einen Schuss.</b></p><p id="k-stand" class="leise">Gelände wird berechnet …</p>
+  blatt(kopf('Kugelfang im Gelände')+`<p class="warnung"><b>Nur ein Geländehinweis, keine Freigabe für einen Schuss.</b></p><p id="k-stand" class="leise" aria-live="polite">Gelände wird berechnet …</p>
    <ul class="legende"><li><i style="background:#c8102e"></i>Kein Boden in den 100 m hinter dem Ziel</li><li><i style="background:#ff7a00"></i>Auftreffen unter 5°: Abprallen wahrscheinlich</li><li><i style="background:#ffd600"></i>Auftreffen mit 5 bis 10°: Abprallen möglich</li><li><i style="background:#555"></i>Vom Gelände verdeckt</li><li><i></i>Ohne Farbe: Auftreffen mit mehr als 10°</li></ul>
    <div class="gr"><label class="f"><span>Mündung über Boden in m</span><input id="k-mh" type="number" inputmode="decimal" min="0.3" max="15" step="0.1" value="${mh}"></label></div>
+   <p class="fuss">Gerechnet wird mit der Neigung des Hangs an der Auftreffstelle, gemittelt über einige Meter. Schmale Gräben, Wälle und Böschungen können darin fehlen.</p>
    <p class="fuss">Die App kennt weder Bewuchs, Steine, Frost und Wege noch Menschen oder Tiere. Auch ohne Farbe kann ein Geschoss abprallen, und die Schussrichtung bleibt Gefahrenbereich. Entscheide immer vor Ort.</p>`,{zu:()=>waehle(id)});
   $('blatt').classList.add('halb');gewaehlt=id;ringe(l,true);zeige(l.toBounds(430));
   $('k-mh').onchange=e=>{const v=parseFloat(e.target.value.replace(',','.'));if(v>=.3&&v<=15){o.muendung=v;sichere();zeigeKugelfang(id)}};
@@ -567,7 +613,17 @@ async function zeigeKugelfang(id){
     }
     q.putImageData(I,0,0);fangBild?.remove();
     fangBild=L.imageOverlay(c.toDataURL(),l.toBounds(2*R),{pane:'fang',interactive:false,attribution:HQ}).addTo(karte);
-    stand.textContent=`Ansitz auf ${Math.round(g[r*(2*r+1)+r])} m Höhe. Berechnet bis ${R} m.`;
+    stand.textContent=`Ansitz auf ${Math.round(g[r*(2*r+1)+r])} m Höhe. Tippe auf ein Ziel bis ${R} m, um Hang und Auftreffwinkel zu sehen.`;
+    fangTipp=q=>{
+      const my=111195,ost=(q.lng-x)*my*Math.cos(y*Math.PI/180),nord=(q.lat-y)*my,d=Math.round(Math.hypot(ost,nord));
+      if(d<5||d>R){stand.textContent=`Bitte ein Ziel zwischen 5 und ${R} m antippen.`;return}
+      const az=Math.atan2(ost,nord)*180/Math.PI,t=pruefeZiel(g,2*r+1,mh,az,d),w=v=>Math.round(v)+'°',pkt=m=>[y+nord/d*m/my,x+ost/d*m/my/Math.cos(y*Math.PI/180)];
+      ringe(l,true);const linie=(p,o)=>L.polyline(p,{pane:'ringe',interactive:false,...o}).addTo(gRing);
+      linie([[y,x],q],{color:'#fff',weight:5,opacity:.8});linie([[y,x],q],{color:'#007aff',weight:2.5});
+      if(t?.k){linie([q,pkt(t.k)],{color:'#007aff',weight:2.5,dashArray:'4 5'});L.circleMarker(pkt(t.k),{pane:'ringe',radius:5,color:'#fff',weight:1.5,fillColor:'#c8102e',fillOpacity:1,interactive:false}).addTo(gRing)}
+      L.circleMarker(q,{pane:'ringe',radius:6,color:'#fff',weight:2,fillColor:'#007aff',fillOpacity:1,interactive:false}).addTo(gRing);
+      stand.textContent=`Ziel in ${d} m: `+(!t?'vom Gelände verdeckt.':!t.k?'In den 100 m dahinter liegt kein Boden in der Schusslinie.':`Die Schusslinie trifft ${t.k-d<2?'direkt':`${t.k-d} m`} dahinter auf Boden. ${Math.abs(t.hang)<1?'Der Boden ist dort fast eben':`Der Hang ${t.hang>0?'steigt':'fällt'} dort in Schussrichtung um ${w(Math.abs(t.hang))} ${t.hang>0?'an':'ab'}`}, der Auftreffwinkel liegt rechnerisch bei ${w(t.w)}.`);
+    };
   }catch{if(stand.isConnected)stand.textContent='Die Höhendaten lassen sich gerade nicht laden. Es gibt deshalb keinen Hinweis.'}
 }
 
@@ -619,10 +675,10 @@ function hotspots(wild,saison){
   return {S,w,h,max,top,rahmen:[[y0-h*Z/my,x0],[y0,x0+w*Z/mx]]};
 }
 let hot=null;
-function hotAus(){gHot.clearLayers();$('hot').classList.remove('an');hot=null}
+function hotAus(){gHot.clearLayers();hot=null;reiter()}
 function zeigeHotspots(wild,saison){
   const arten=['alle','Rehwild','Schwarzwild','Rotwild','Damwild','Muffelwild'];for(const e of daten.ereignisse)if(!arten.includes(e.wildart))arten.push(e.wildart);
-  gHot.clearLayers();hot={wild,saison};$('hot').classList.add('an');const r=hotspots(wild,saison),neu=!$('h-wild');
+  gHot.clearLayers();hot={wild,saison};reiter();const r=hotspots(wild,saison),neu=!$('h-wild');
   blatt(kopf('Hotspots')+`<div class="gr"><label class="f"><span>Wildart</span><select id="h-wild">${arten.map(a=>`<option value="${esc(a)}"${a===wild?' selected':''}>${a==='alle'?'Alle':esc(a)}</option>`).join('')}</select></label><label class="f"><span>Jahreszeit</span><select id="h-sai">${SAISON.map((s,i)=>`<option value="${i}"${i===saison?' selected':''}>${s}</option>`).join('')}</select></label></div>
    ${r.fehlt?`<p style="margin-top:12px">${r.fehlt}</p>`:`<div class="liste" style="margin-top:12px">${r.top.map((t,i)=>`<button data-h="${i}"><b>${i+1}</b><span style="flex:1">${esc(t.grund||'Lage zwischen mehreren Flächen')}</span></button>`).join('')}</div><p class="fuss">Geschätzt aus ${daten.ereignisse.length} ${daten.ereignisse.length===1?'Ereignis':'Ereignissen'} und deinen Flächen. Je mehr du einträgst, desto besser passt es.</p>`}
    <div class="k"><button id="h-aus">Hotspots ausblenden</button></div>`,{'h-aus'(){hotAus();schliesse()}});
@@ -707,7 +763,7 @@ async function erkenneWege(){
 
 /* ---------- Einzeichnen ---------- */
 function start(m){
-  $('blatt').hidden=true;$('meldung').hidden=true;gewaehlt=null;ringe(null);modus=m;googleZeigen();
+  $('blatt').hidden=true;$('meldung').hidden=true;gewaehlt=null;ringe(null);vonListe=null;modus=m;googleZeigen();
   $('nav').hidden=true;$('leiste').hidden=false;karte.doubleClickZoom.disable();zeichne();
 }
 function ende(){
@@ -787,14 +843,13 @@ function waehleE(id){
   z.push([e.geschlecht,e.klasse,e.gewicht?e.gewicht.toLocaleString('de-DE')+' kg':''].filter(Boolean).join(', '));
   if(e.stand)z.push(`${st?'Erlegt':'Gesehen'} von: ${standName(e)}, ${meter(L.latLng(y,x).distanceTo([e.stand.coordinates[1],e.stand.coordinates[0]]))}`);
   if(e.zug!=null)z.push(`Gezogen nach ${HIMMELWORT[sektor(e.zug)]}`);
-  blatt(kopf(`${e.anzahl>1?e.anzahl+'× ':''}${e.wildart} ${st?'erlegt':'gesehen'}`)+`<p class="leise">${esc(zeitText(e.zeit))}</p>${z.some(Boolean)?`<div class="angaben">${z.filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join('')}</div>`:''}${e.notiz?`<p class="notiz">${esc(e.notiz)}</p>`:''}
+  blatt(kopf(`${e.anzahl>1?e.anzahl+'× ':''}${e.wildart} ${st?'erlegt':'gesehen'}`,vonListe)+`<p class="leise">${esc(zeitText(e.zeit))}</p>${z.some(Boolean)?`<div class="angaben">${z.filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join('')}</div>`:''}${e.notiz?`<p class="notiz">${esc(e.notiz)}</p>`:''}
    ${akt('aendern','form','loesch')}`,{
    aendern:()=>formularE(e.art,e.geometrie,e),form:()=>setzeE(e.art,e),
    loesch(){const i=daten.ereignisse.indexOf(e);daten.ereignisse.splice(i,1);sichere();schliesse();melde(`${e.wildart} gelöscht.`,'Rückgängig',()=>{daten.ereignisse.splice(i,0,e);sichere();zeichne()})}});
   const b=L.latLngBounds([[y,x],...(e.stand?[[e.stand.coordinates[1],e.stand.coordinates[0]]]:[])]).pad(.3);
   zeige(e.stand?b:L.latLng(y,x).toBounds(300));
 }
-$('neu-e').onclick=neuesEreignis;
 $('hot').onclick=()=>{if(!modus)zeigeHotspots(hot?.wild||'alle',hot?.saison??saisonVon(new Date()))};
 
 /* ---------- Wind (gilt für dieses Gerät, nicht Teil des Revierplans) ---------- */
@@ -825,77 +880,123 @@ $('wind').onclick=()=>{
 if(sicht.wind&&!(zahl(sicht.wind.von)&&zahl(sicht.wind.zeit)))sicht.wind=null;
 windBild();setInterval(windBild,6e5);document.addEventListener('visibilitychange',()=>document.hidden||windBild());
 
-function ecken(typ,o,entwurf,x3={}){ // Polygon oder Linie zeichnen oder ändern. x3: {art} als Vorgabe, {text,dann(punkte),ab} für Hilfslinien
+function ecken(typ,o,entwurf,x3={}){ // Polygon oder Linie zeichnen oder ändern. x3: {art} als Vorgabe, {nb} Nachbarn aus dem Entwurf, {text,dann(punkte),ab} für Hilfslinien
   start({art:'ecken',typ,id:o?.id});
-  const offen=typ==='weg',min=offen?2:3;
-  let p=entwurf||(o?pts(o):[]),zu=!!o;const verlauf=[];
-  const merke=()=>{verlauf.push(p.map(q=>[...q]));if(verlauf.length>200)verlauf.shift()};
-  const zug=(offen?L.polyline:L.polygon)([],{color:'#007aff',weight:2.5,fill:!offen,fillOpacity:.18,interactive:false});
-  const mal=()=>zug.setLatLngs(p);
+  const offen=typ==='weg',min=offen?2:3,fl=typ==='flaeche'&&!x3.dann,andere=fl?daten.objekte.filter(q=>istFlaeche(q)&&q.id!==o?.id):[];
+  let p=entwurf||(o?pts(o):[]),zu=!!o,nb=new Map(),nbStart={};const verlauf=[],kopie=r=>r.map(q=>[...q]),gleich=Flaechen.gleich;
+  if(fl&&o){ // gemeinsame Kanten: dieselbe Ecke gehört allen anliegenden Flächen
+    const k=Flaechen.knoten(p,andere.filter(q=>!fest(q)).map(q=>[q.id,ringPts(q)]));p=k.ring;nb=k.nb;nbStart=Object.fromEntries([...nb].map(([i,r])=>[i,JSON.stringify(r)]));
+    if(x3.nb)for(const [i,r] of x3.nb)if(nb.has(i)&&Array.isArray(r)&&r.length>2&&r.every(q=>punktOk([q?.[1],q?.[0]])))nb.set(i,r);
+    modus.mit=new Set(nb.keys());zeichne();
+  }
+  const stand=()=>({p:kopie(p),nb:new Map([...nb].map(([i,r])=>[i,kopie(r)]))}),merke=s=>{verlauf.push(s||stand());if(verlauf.length>200)verlauf.shift()};
+  const geaendert=()=>[...nb].filter(([i,r])=>JSON.stringify(r)!==nbStart[i]);
+  const zug=(offen?L.polyline:L.polygon)([],{color:'#007aff',weight:2.5,fill:!offen,fillOpacity:.18,interactive:false}),nbBild=new Map();
+  const mal=()=>{zug.setLatLngs(p);for(const [i,l] of nbBild)l.setLatLngs(nb.get(i))};
   const punktIcon=(k,s)=>L.divIcon({className:'',html:`<div class="${k}" style="width:${s}px;height:${s}px;margin:${(36-s)/2}px"></div>`,iconSize:[36,36]});
+  const glieder=q=>[...nb.values()].flatMap(r=>r.flatMap((v,j)=>gleich(v,q)?[[r,j]]:[])); // dieselbe Ecke bei den Nachbarn
+  const neben=(r,a,b)=>r.findIndex((v,j)=>{const w=r[(j+1)%r.length];return gleich(v,a)&&gleich(w,b)||gleich(v,b)&&gleich(w,a)}); // Kante a-b im Ring
+  function rasten(eigen){ // Einrasten an Ecken und Kanten anderer Flächen und der Grenze. eigen: Ecken, die gerade mitwandern
+    if(!fl)return l=>[l.lat,l.lng];
+    const b=karte.getBounds().pad(.1),px=q=>karte.latLngToLayerPoint(q),e=[],k=[];
+    for(const r of [...andere.map(q=>nb.get(q.id)||ringPts(q)),...daten.objekte.filter(q=>q.typ==='grenze').map(ringPts)]){
+      const x=Flaechen.box(r);if(x[0]>b.getNorth()||x[2]<b.getSouth()||x[1]>b.getEast()||x[3]<b.getWest())continue;
+      r.forEach((q,j)=>{const w=r[(j+1)%r.length],fort=v=>eigen.some(u=>gleich(u,v));if(fort(q))return;e.push([q,px(q)]);if(!fort(w))k.push([q,w,px(q),px(w)])});
+    }
+    return l=>{const c=px(l);let d=14,z=null;for(const [q,x] of e){const a=c.distanceTo(x);if(a<d&&!p.some(v=>gleich(v,q))){d=a;z=q}}if(z)return [...z];
+      d=10;for(const [q,w,x,y] of k){const a=L.LineUtil.pointToSegmentDistance(c,x,y);if(a<d){d=a;z=karte.layerPointToLatLng(L.LineUtil.closestPointOnSegment(c,x,y))}}
+      return z?[z.lat,z.lng]:[l.lat,l.lng]};
+  }
   function neu(){
-    gZeich.clearLayers();mal();zug.addTo(gZeich);
+    gZeich.clearLayers();nbBild.clear();
+    for(const [i,r] of nb){const q=obj(i);if(q)nbBild.set(i,L.polygon(r,{color:FARBE[q.art]||'#c8c8c8',weight:1.5,fillColor:FARBE[q.art]||'#c8c8c8',fillOpacity:.3,interactive:false}).addTo(gZeich))}
+    mal();zug.addTo(gZeich);
     p.forEach((q,i)=>{
-      let vor;
+      let vor,mit,rast;const setz=(l,j)=>{const z=rast(l);p[j]=z;for(const [r,k] of mit)r[k]=z;mal()};
       L.marker(q,{icon:punktIcon('ecke',18),draggable:true,autoPan:true,zIndexOffset:900,title:zu?'Ziehen, oder antippen zum Entfernen':'Ziehen zum Verschieben'})
-       .on('dragstart',()=>{vor=p.map(x=>[...x])}).on('drag',e=>{const l=e.target.getLatLng();p[i]=[l.lat,l.lng];mal()})
-       .on('dragend',()=>{verlauf.push(vor);neu()})
-       .on('click',()=>{if(!zu&&!offen&&i===0&&p.length>2)return fertig();if(zu){if(p.length>min){merke();p.splice(i,1);neu()}else melde(offen?'Zwei Punkte müssen bleiben.':'Mindestens drei Ecken müssen bleiben.')}}).addTo(gZeich);
+       .on('dragstart',()=>{vor=stand();mit=glieder(p[i]);rast=rasten([p[i]])}).on('drag',e=>setz(e.target.getLatLng(),i))
+       .on('dragend',()=>{merke(vor);neu()})
+       .on('click',()=>{if(!zu&&!offen&&i===0&&p.length>2)return fertig();if(zu){
+         if(p.length<=min)return melde(offen?'Zwei Punkte müssen bleiben.':'Mindestens drei Ecken müssen bleiben.');
+         const a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length],m=glieder(p[i]);
+         if(m.some(([r,j])=>{const u=r[(j+r.length-1)%r.length],w=r[(j+1)%r.length];return r.length<4||!(gleich(u,a)&&gleich(w,b)||gleich(u,b)&&gleich(w,a))}))return melde('Hier treffen mehrere Flächen aufeinander. Diese Ecke lässt sich nur verschieben.');
+         merke();for(const [r,j] of m)r.splice(j,1);p.splice(i,1);neu()}}).addTo(gZeich);
       if(p.length>1&&(i<p.length-1||!offen&&p.length>2)){ // Griff in der Seitenmitte fügt eine Ecke ein
-        const r=p[(i+1)%p.length],a=karte.latLngToLayerPoint(q),b=karte.latLngToLayerPoint(r);
+        const w=p[(i+1)%p.length],a=karte.latLngToLayerPoint(q),b=karte.latLngToLayerPoint(w);
         if(a.distanceTo(b)<56)return;
-        let v2;const ein=l=>p.splice(i+1,0,[l.lat,l.lng]);
-        L.marker([(q[0]+r[0])/2,(q[1]+r[1])/2],{icon:punktIcon('mitte',11),draggable:true,title:'Ziehen fügt eine Ecke ein'})
-         .on('dragstart',e=>{v2=p.map(x=>[...x]);ein(e.target.getLatLng())}).on('drag',e=>{const l=e.target.getLatLng();p[i+1]=[l.lat,l.lng];mal()})
-         .on('dragend',()=>{verlauf.push(v2);neu()}).addTo(gZeich);
+        L.marker([(q[0]+w[0])/2,(q[1]+w[1])/2],{icon:punktIcon('mitte',11),draggable:true,title:'Ziehen fügt eine Ecke ein'})
+         .on('dragstart',e=>{vor=stand();const l=e.target.getLatLng(),z=[l.lat,l.lng];mit=[];
+           for(const r of nb.values()){const j=neben(r,p[i],p[(i+1)%p.length]);if(j>=0){r.splice(j+1,0,z);mit.push([r,j+1])}}
+           p.splice(i+1,0,z);rast=mit.length?l=>[l.lat,l.lng]:rasten([z])}).on('drag',e=>setz(e.target.getLatLng(),i+1))
+         .on('dragend',()=>{merke(vor);neu()}).addTo(gZeich);
       }
     });
-    if(!x3.dann&&!schreib(KEY+'.entwurf',p.length?JSON.stringify({typ,id:o?.id,p,art:x3.art}):null))speicherOk=false;
-    const x=!offen&&p.length>3&&kreuzt(p);
-    leiste(`<p>${offen?p.length>1?`<b>${meter(laenge(p))}</b>. `:'':p.length>2?`<b>${ha(hektar(p))}</b>. `:''}${x?'<span class="warn">Die Linien kreuzen sich. Bitte eine Ecke verschieben.</span>':zu?'Ecken ziehen. Kleine Punkte fügen Ecken ein, Antippen entfernt eine Ecke.':p.length<min?offen?x3.text||(x3.art==='Schneise'?'Tippe die Mitte der Schneise Punkt für Punkt an.':'Tippe den Weg Punkt für Punkt an.'):`Tippe die Ecken ${typ==='grenze'?'der Reviergrenze':'der Fläche'} der Reihe nach an.`:offen?'Weitere Punkte antippen oder fertigstellen.':'Weitere Ecken antippen oder fertigstellen.'}</p>
-     <div class="k"><button id="l-ab">Abbrechen</button><button id="l-zur"${verlauf.length||!zu&&p.length?'':' disabled'}>Zurück</button><button id="l-ok" class="haupt"${p.length<min||x?' disabled':''}>Fertig</button></div>`,
-     {'l-ab':()=>{const q=p,war=p.length>2;ende();if(x3.ab)x3.ab();else if(o)waehle(o.id);else if(war)melde('Zeichnung verworfen.','Weiterzeichnen',()=>ecken(typ,null,q,x3))},'l-zur'(){p=verlauf.pop()||p.slice(0,-1);neu()},'l-ok':fertig});
+    const ge=geaendert();
+    if(!x3.dann&&!schreib(KEY+'.entwurf',p.length?JSON.stringify({typ,id:o?.id,p,art:x3.art,nb:ge.length?ge:undefined}):null))speicherOk=false;
+    const x=!offen&&p.length>3&&kreuzt(p),y=!x&&ge.some(([,r])=>r.length>3&&kreuzt(r));
+    leiste(`<p>${offen?p.length>1?`<b>${meter(laenge(p))}</b>. `:'':p.length>2?`<b>${ha(hektar(p))}</b>. `:''}${x?'<span class="warn">Die Linien kreuzen sich. Bitte eine Ecke verschieben.</span>':y?'<span class="warn">So kreuzt sich die Nachbarfläche. Bitte die Ecke zurückziehen.</span>':zu?`Ecken ziehen. Kleine Punkte fügen Ecken ein, Antippen entfernt eine Ecke.${nb.size?' Nachbarflächen wandern mit.':''}`:p.length<min?offen?x3.text||(x3.art==='Schneise'?'Tippe die Mitte der Schneise Punkt für Punkt an.':'Tippe den Weg Punkt für Punkt an.'):`Tippe die Ecken ${typ==='grenze'?'der Reviergrenze':'der Fläche'} der Reihe nach an.`:offen?'Weitere Punkte antippen oder fertigstellen.':'Weitere Ecken antippen oder fertigstellen.'}</p>
+     <div class="k"><button id="l-ab">Abbrechen</button><button id="l-zur"${verlauf.length||!zu&&p.length?'':' disabled'}>Zurück</button><button id="l-ok" class="haupt"${p.length<min||x||y?' disabled':''}>Fertig</button></div>`,
+     {'l-ab':()=>{const q=p,war=p.length>2;ende();if(x3.ab)x3.ab();else if(o)waehle(o.id);else if(war)melde('Zeichnung verworfen.','Weiterzeichnen',()=>ecken(typ,null,q,x3))},'l-zur'(){const s=verlauf.pop();if(s){p=s.p;nb=s.nb}else p=p.slice(0,-1);neu()},'l-ok':fertig});
   }
   function fertig(){
     if(!offen&&p.length>3&&kreuzt(p))return;
     if(x3.dann){const q=p;ende();return x3.dann(q)}
     const g=offen?linie(p):polygon(p);
-    if(o){o.geometrie=g;o.geaendert=new Date().toISOString();sichere();ende();waehle(o.id)}
-    else{modus.auf=null;modus.neu=null;gZeich.eachLayer(l=>{if(l!==zug)gZeich.removeLayer(l)});$('leiste').hidden=true;formular(typ,g,null,x3.art)}
+    if(o){
+      const alt=daten.objekte,t=new Date().toISOString(),ge=new Map(geaendert());
+      daten.objekte=alt.map(q=>q.id===o.id?{...q,geometrie:g,geaendert:t}:ge.has(q.id)?{...q,geometrie:polygon(ge.get(q.id)),geaendert:t}:q);
+      if(fl)ordne(o.id);const z=fl?alt.filter(q=>q.id!==o.id&&istFlaeche(q)&&obj(q.id)!==q).length:0;
+      sichere();ende();waehle(o.id);if(z)melde(nachbarText(z),'Rückgängig',()=>{daten.objekte=alt;sichere();waehle(o.id)});
+    }else{modus.auf=null;modus.neu=null;gZeich.eachLayer(l=>{if(l!==zug)gZeich.removeLayer(l)});$('leiste').hidden=true;formular(typ,g,null,x3.art)}
   }
-  modus.auf=l=>{if(!zu){merke();p.push([l.lat,l.lng]);neu()}};
+  modus.auf=l=>{if(!zu){const q=rasten([])(l);if(p.length&&gleich(q,p.at(-1)))return;merke();p.push(q);neu()}};
   modus.neu=neu;neu();
 }
 /* ---------- Flächen teilen und vereinen ---------- */
 function werkzeug(){ // Geometrie-Helfer der 3D-Karte erst bei Bedarf laden
   return window.Erkennung?Promise.resolve(Erkennung):new Promise((ok,nein)=>{const s=document.createElement('script');s.src='3d/erkennung.js';s.onload=()=>ok(Erkennung);s.onerror=()=>{s.remove();nein()};document.head.append(s)}).catch(()=>{melde('Das Werkzeug lässt sich gerade nicht laden.');throw 0});
 }
-function tausche(weg,neu,text){ // Objekte ersetzen, mit Rückgängig
-  const alt=daten.objekte,i=Math.min(...weg.map(o=>alt.indexOf(o)));daten.objekte=alt.filter(o=>!weg.includes(o));daten.objekte.splice(i,0,...neu);
+function tausche(weg,neu,text,danach){ // Objekte ersetzen, mit Rückgängig
+  const alt=daten.objekte,i=Math.min(...weg.map(o=>alt.indexOf(o)));daten.objekte=alt.filter(o=>!weg.includes(o));daten.objekte.splice(i,0,...neu);danach?.();
   sichere();schliesse();melde(text,'Rückgängig',()=>{daten.objekte=alt;sichere();schliesse()});
 }
 function teileFlaeche(o){
   const nochmal=()=>waehle(o.id);
   ecken('weg',null,null,{text:'Zeichne eine Linie quer durch die Fläche. Beginne und ende außerhalb.',ab:nochmal,dann:p=>werkzeug().then(E=>{
     const r=E.teile(ringPts(o),p),t=new Date().toISOString();if(!r||r.some(q=>q.length<3||hektar(q)<.001)){nochmal();return melde('Die Linie muss die Fläche genau einmal durchqueren.')}
-    tausche([o],r.map((q,i)=>({...o,id:i?neuId():o.id,name:i?'':o.name,geometrie:polygon(q),geaendert:t})),'Fläche geteilt.');
+    const inn=new Set((inselKarte().get(o.id)||[]).map(q=>q.id)),n=r.map((q,i)=>({...o,id:i?neuId():o.id,name:i?'':o.name,geometrie:polygon(q),geaendert:t}));
+    tausche([o],n,'Fläche geteilt.',()=>{if(inn.size)n.forEach(q=>ordne(q.id,true,k=>inn.has(k.id)))});
   }).catch(()=>{})});
 }
 function vereineFlaeche(o){
   start({art:'vereinen',id:null});gewaehlt=o.id;zeichne();
   leiste('<p>Tippe die Nachbarfläche an, die dazukommen soll.</p><div class="k"><button id="l-ab">Abbrechen</button></div>',{'l-ab'(){ende();waehle(o.id)}});
-  modus.auf=l=>{const n=daten.objekte.filter(q=>q.typ==='flaeche'&&q!==o&&drin(ringPts(q),l.lng,l.lat)).pop();if(!n)return melde('Hier liegt keine andere Fläche.');
-    werkzeug().then(E=>{const r=E.vereine(ringPts(o),ringPts(n));if(!r)return melde('Die Flächen berühren sich nicht.');
-      ende();tausche([o,n],[{...o,notiz:[o.notiz,n.notiz].filter(Boolean).join('\n'),geometrie:polygon(r),geaendert:new Date().toISOString()}],`Flächen vereint zu „${o.name||o.art}“.`)}).catch(()=>{})};
+  modus.auf=l=>{const n=daten.objekte.filter(q=>q.typ==='flaeche'&&q!==o&&drin(ringPts(q),l.lng,l.lat)).pop();if(!n)return melde('Hier liegt keine andere Fläche.');if(fest(n))return melde('Flächen aus einem Nachbarrevier lassen sich nicht vereinen.');
+    const fertig=(r,grob)=>{if(!r)return melde('Die Flächen berühren sich nicht.');
+      ende();tausche([o,n],[{...o,notiz:[o.notiz,n.notiz].filter(Boolean).join('\n'),geometrie:polygon(r),geaendert:new Date().toISOString()}],`Flächen vereint zu „${o.name||o.art}“.`,()=>grob&&ordne(o.id,true))};
+    const r=Flaechen.vereine(ringPts(o),ringPts(n));if(r)return fertig(r);
+    werkzeug().then(E=>fertig(E.vereine(ringPts(o),ringPts(n)),true)).catch(()=>{})};
 }
-karte.on('click',e=>{if(modus)modus.auf?.(e.latlng);else if(!$('blatt').hidden)schliesse();
+karte.on('click',e=>{if(modus)modus.auf?.(e.latlng);else if(fangTipp)fangTipp(e.latlng);else if(!$('blatt').hidden)schliesse();
   else if(sicht.hoehe&&!V)hoeheAn(e.latlng).then(h=>melde(`${Math.round(h)} m über dem Meer`)).catch(()=>{})});
 karte.on('zoomend',()=>modus?.neu?.());
-document.querySelectorAll('[data-neu]').forEach(b=>b.onclick=()=>{
-  const t=b.dataset.neu,g=daten.objekte.find(o=>o.typ==='grenze');
-  if(t==='grenze'&&g){const a=L.latLngBounds(daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts));waehle(g.id);zeige(a)}
-  else t==='grenze'||t==='flaeche'?ecken(t):setzeObjekt(t);
-});
+/* ---------- Hinzufügen und Reiter ---------- */
+const ZEICHEN={ // Symbole für „Hinzufügen“ und das Menü
+ sichtung:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',strecke:'<circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/>',
+ ansitz:'<path d="M5 8 12 3l7 5M7 8v5h10V8M8 13 5 21m11-8 3 8M7 17h10"/>',flaeche:'<path d="m4 7 8-4 8 5-2 11-12 1zM5 14l9-10M6 19 19 8"/>',ort:'<path d="M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2"/>',
+ weg:'<path d="M6 21c0-6 12-6 12-10S8 8 8 3"/>',schneise:'<path d="M8 21 10 3M16 21 14 3M12 19v-3m0-4V9m0-4V3"/>',grenze:'<path d="m5 6 9-3 6 8-4 9-11-2z" stroke-dasharray="4 2"/>',
+ teilen:'<path d="M12 15V3m-4 4 4-4 4 4M5 12v9h14v-9"/>',sichern:'<path d="M12 3v12m-4-4 4 4 4-4M5 17v4h14v-4"/>',laden:'<path d="M3 6h6l2 3h10v11H3zM12 12v5m-2-2 2 2 2-2"/>'};
+const FARBTON={sichtung:'#248a3d',strecke:'#b3261e',ansitz:'#e06c00',flaeche:'#5d8f1f',ort:'#5856d6',weg:'#7d5a3c',schneise:'#8a7a2c',grenze:'#d9281f',teilen:'#0070eb',sichern:'#6c6c70',laden:'#6c6c70'};
+const punktZeile=(id,z,t,u='',mehr=false)=>`<button id="${id}" class="punkt${mehr?'':' ohne'}"><i style="background:${FARBTON[z]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ZEICHEN[z]}</svg></i><b>${t}</b>${u!==''?`<span>${u}</span>`:''}</button>`;
+function hinzufuegen(){
+  const g=daten.objekte.some(o=>o.typ==='grenze');
+  blatt(kopf('Hinzufügen')+`<div class="liste" style="margin-top:8px">${punktZeile('n-sichtung','sichtung','Sichtung')}${punktZeile('n-strecke','strecke','Strecke')}</div>
+   <div class="liste" style="margin-top:16px">${punktZeile('n-ansitz','ansitz','Ansitz')}${punktZeile('n-ort','ort','Ort','Kirrung, Suhle, Kamera')}${punktZeile('n-flaeche','flaeche','Fläche')}${punktZeile('n-weg','weg','Weg')}${punktZeile('n-schneise','schneise','Schneise')}${punktZeile('n-grenze','grenze',g?'Weitere Teilfläche des Reviers':'Reviergrenze')}</div>`,
+   {'n-sichtung':()=>setzeE('sichtung',null,null),'n-strecke':()=>setzeE('strecke',null,null),'n-ansitz':()=>setzeObjekt('ansitz'),'n-ort':()=>setzeObjekt('ort'),'n-flaeche':()=>ecken('flaeche'),'n-weg':()=>ecken('weg'),'n-schneise':()=>ecken('weg',null,null,{art:'Schneise'}),'n-grenze':()=>ecken('grenze')});
+}
+$('plus').onclick=hinzufuegen;
+function reiter(){for(const [i,an] of [['zur-karte',!hot],['hot',!!hot]]){$(i).classList.toggle('an',an);an?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current')}}
+$('zur-karte').onclick=()=>{if(hot)hotAus();else ueberblick()};
 
 /* ---------- Standort, Suche, Ansicht, Menü ---------- */
 function orte(fn){
@@ -974,17 +1075,12 @@ const hoeheZeigen=()=>!V&&sicht.hoehe?gelaende.addTo(karte):gelaende.remove();
 const namen=()=>karte.getContainer().classList.toggle('ohnenamen',sicht.namen===false);
 $('menue').onclick=()=>{
   if(modus)return melde('Bitte erst die Zeichnung fertigstellen oder abbrechen.');
-  const l=daten.objekte.filter(o=>o.typ!=='grenze'&&(o.typ!=='weg'||o.name||o.art==='Schneise')&&!istVorschlag(o)).sort((a,b)=>a.typ.localeCompare(b.typ)||(a.name||a.art).localeCompare(b.name||b.art,'de',{numeric:true}));
+  const zahl=f=>daten.objekte.filter(f).length,g=daten.objekte.find(o=>o.typ==='grenze');
   blatt(kopf('Revier')+`<div class="gr"><label class="f"><span>Name</span><input id="m-name" maxlength="60" value="${esc(daten.name)}"></label></div>
-   <h3>Einträge</h3><div class="liste">${l.map(o=>`<button data-id="${esc(o.id)}">${esc(o.name||o.art)}<span>${esc(WORT[o.typ])}</span></button>`).join('')||'<p class="leise">Noch nichts eingezeichnet.</p>'}</div>
-   <h3>Wege</h3><div class="liste"><button id="m-wege" class="zeile">Wege automatisch erkennen</button><button id="m-weg" class="zeile">Weg selbst einzeichnen</button><button id="m-schneise" class="zeile">Schneise einzeichnen</button></div><p class="fuss">Übernimmt Straßen und Waldwege aus der amtlichen Karte. Wege, die du benannt oder geändert hast, bleiben erhalten.</p>
-   <h3>Sichtungen und Strecke</h3><div class="liste">${[...daten.ereignisse].sort((a,b)=>(b.zeit||'').localeCompare(a.zeit||'')).map(e=>`<button data-e="${esc(e.id)}">${e.anzahl>1?+e.anzahl+'× ':''}${esc(e.wildart)} ${e.art==='strecke'?'erlegt':'gesehen'}<span>${e.zeit?esc(new Date(e.zeit).toLocaleDateString('de-DE')):'ohne Datum'}</span></button>`).join('')||'<p class="leise">Noch nichts eingetragen.</p>'}</div>
-   <h3>Nachbarn</h3><div class="liste"><button id="m-teilen" class="zeile">Revier mit Nachbarn teilen</button></div><p class="fuss">Erstellt eine Datei zum Verschicken. Du wählst, was darin steht. Der Nachbar öffnet sie in seiner App über „Datei laden“.</p>
-   <h3>Sicherung</h3><div class="liste"><button id="aus" class="zeile">Sicherung speichern</button><button id="ein" class="zeile">Datei laden</button></div><p class="fuss">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei.</p><input type="file" id="datei" accept=".json,application/json" hidden>`,
-   {'m-wege':erkenneWege,'m-weg':()=>ecken('weg'),'m-schneise':()=>ecken('weg',null,null,{art:'Schneise'}),'m-teilen':teilen,aus:exportiere,ein:()=>$('datei').click()});
+   <h3>Einträge</h3><div class="liste">${punktZeile('m-einr','ansitz','Einrichtungen',zahl(o=>o.typ==='ansitz'||o.typ==='ort'),true)}${punktZeile('m-ereig','sichtung','Sichtungen und Strecke',daten.ereignisse.length,true)}${punktZeile('m-flaechen','flaeche','Flächen',zahl(istFlaeche),true)}${punktZeile('m-wegeliste','weg','Wege und Schneisen','',true)}${g?punktZeile('m-grenze','grenze','Reviergrenze',ha(daten.objekte.filter(o=>o.typ==='grenze').reduce((s,o)=>s+hektar(ringPts(o)),0)),true):''}</div>
+   <h3>Teilen und sichern</h3><div class="liste">${punktZeile('m-teilen','teilen','Mit Nachbarn teilen','',true)}${punktZeile('aus','sichern','Sicherung speichern')}${punktZeile('ein','laden','Datei laden')}</div><p class="fuss">Der Revierplan liegt nur auf diesem Gerät. Sichere ihn regelmäßig als Datei. Auch Dateien von Nachbarn öffnest du über „Datei laden“.</p><input type="file" id="datei" accept=".json,application/json" hidden>`,
+   {'m-einr':()=>liste('einr'),'m-ereig':()=>liste('ereig'),'m-flaechen':()=>liste('flaechen'),'m-wegeliste':()=>liste('wege'),'m-grenze':()=>{vonListe=()=>$('menue').click();waehle(g.id);zeige(L.latLngBounds(daten.objekte.filter(o=>o.typ==='grenze').flatMap(ringPts)))},'m-teilen':teilen,aus:exportiere,ein:()=>$('datei').click()});
   $('m-name').onchange=e=>{daten.name=e.target.value.trim()||'Mein Revier';sichere();zeichne()};
-  $('blatt').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=obj(b.dataset.id);waehle(o.id);if(o.typ!=='ansitz')zeige(o.typ==='weg'?L.latLngBounds(linPts(o)):o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(ringPts(o)))});
-  $('blatt').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>waehleE(b.dataset.e));
   if($('datei'))$('datei').onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     try{
@@ -998,6 +1094,27 @@ $('menue').onclick=()=>{
     catch(x){melde(x instanceof SyntaxError?'Das ist keine Revierplan-Datei.':x.message)}
   };
 };
+/* Unterseiten des Menüs */
+function liste(art){
+  const name=o=>o.name||o.art,ord=(a,b)=>name(a).localeCompare(name(b),'de',{numeric:true}),leer=t=>`<p class="leise" style="margin:12px 16px">${t}</p>`;
+  const z=(o,u)=>`<button data-id="${esc(o.id)}">${esc(name(o))}<span>${esc(u)}</span></button>`,block=(t,l)=>l.length?`<h3>${t}</h3><div class="liste">${l.join('')}</div>`:'',w=t=>daten.objekte.filter(o=>o.typ===t).sort(ord);
+  let titel,html='';const ev={rueck:()=>$('menue').click()};
+  if(art==='einr'){
+    titel='Einrichtungen';html=block('Ansitze',w('ansitz').map(o=>z(o,o.name?o.art:'')))+block('Orte',w('ort').map(o=>z(o,o.name?o.art:'')))||leer('Noch keine Einrichtungen. Tippe auf der Karte auf das Plus.');
+  }else if(art==='ereig'){
+    titel='Sichtungen und Strecke';const l=[...daten.ereignisse].sort((a,b)=>(b.zeit||'').localeCompare(a.zeit||'')),e=a=>l.filter(x=>x.art===a).map(x=>`<button data-e="${esc(x.id)}">${x.anzahl>1?+x.anzahl+'× ':''}${esc(x.wildart)}<span>${x.zeit?esc(new Date(x.zeit).toLocaleDateString('de-DE')):'ohne Datum'}</span></button>`);
+    html=block('Sichtungen',e('sichtung'))+block('Strecke',e('strecke'))||leer('Noch nichts eingetragen. Tippe auf der Karte auf das Plus.');
+  }else if(art==='flaechen'){
+    titel='Flächen';const l=w('flaeche'),n=ueberlappungen().length,ik=inselKarte(),u=o=>ha(hektar(ringPts(o))-(ik.get(o.id)||[]).reduce((s,i)=>s+hektar(ringPts(i)),0));
+    if(n){html+=`<div class="liste" style="margin-top:12px"><button id="f-rein" class="zeile">${n} ${n===1?'Überlappung':'Überlappungen'} bereinigen</button></div><p class="fuss">Wo sich zwei Flächen überdecken, gilt die obere. Die untere weicht zurück. Du kannst es danach rückgängig machen.</p>`;ev['f-rein']=bereinige}
+    html+=block('Von dir',l.filter(o=>!istVorschlag(o)&&!fest(o)).map(o=>z(o,u(o))))+block('Automatisch erkannt',l.filter(istVorschlag).map(o=>z(o,u(o))))+block('Nachbarreviere',l.filter(o=>fest(o)&&!istVorschlag(o)).map(o=>z(o,o.nachbar||'')))||leer('Noch keine Flächen. Die 3D-Karte kann sie automatisch erkennen, oder du zeichnest sie über das Plus ein.');
+  }else{
+    titel='Wege und Schneisen';html=`<div class="liste" style="margin-top:12px"><button id="m-wege" class="zeile">Wege automatisch erkennen</button></div><p class="fuss">Übernimmt Straßen und Waldwege aus der amtlichen Karte. Wege, die du benannt oder geändert hast, bleiben erhalten.</p>`+block('Schneisen',w('weg').filter(o=>o.art==='Schneise').map(o=>z(o,o.geplant?'geplant':'')))+block('Benannte Wege',w('weg').filter(o=>o.art!=='Schneise'&&o.name).map(o=>z(o,o.art)));ev['m-wege']=erkenneWege;
+  }
+  blatt(kopf(titel,true)+html,ev);const b=$('blatt'),wieder=()=>liste(art);
+  b.querySelectorAll('[data-id]').forEach(k=>k.onclick=()=>{const o=obj(k.dataset.id);vonListe=wieder;waehle(o.id);if(o.typ!=='ansitz')zeige(o.typ==='weg'?L.latLngBounds(linPts(o)):o.typ==='ort'?L.latLng(o.geometrie.coordinates[1],o.geometrie.coordinates[0]).toBounds(300):L.latLngBounds(ringPts(o)))});
+  b.querySelectorAll('[data-e]').forEach(k=>k.onclick=()=>{vonListe=wieder;waehleE(k.dataset.e)});
+}
 async function exportiere(){
   const d=new Date(),tag=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   if(V){ // Testseite in Claude: Dateien gehen nur über deren Speicherfunktion
@@ -1011,9 +1128,9 @@ async function exportiere(){
 function ladeRunter(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 function teilen(){
   const meine=daten.objekte.filter(o=>!o.nachbar),z=f=>meine.filter(f).length,w=[['grenze','Reviergrenze',o=>o.typ==='grenze',1],['ansitz','Ansitze',o=>o.typ==='ansitz',1],['flaeche','Flächen',o=>o.typ==='flaeche'&&o.art!=='Nachbarrevier',1],['weg','Wege und Schneisen',o=>o.typ==='weg',1],['ort','Orte wie Kirrungen und Wildkameras',o=>o.typ==='ort',0]];
-  blatt(kopf('Revier teilen')+`<p>Was soll in der Datei stehen?</p><div class="gr">${w.map(([k,t,f,an])=>`<label class="c"><input type="checkbox" id="t-${k}"${an&&z(f)?' checked':''}${z(f)?'':' disabled'}>${t} (${z(f)})</label>`).join('')}
+  blatt(kopf('Revier teilen',true)+`<p>Was soll in der Datei stehen?</p><div class="gr">${w.map(([k,t,f,an])=>`<label class="c"><input type="checkbox" id="t-${k}"${an&&z(f)?' checked':''}${z(f)?'':' disabled'}>${t} (${z(f)})</label>`).join('')}
    <label class="c"><input type="checkbox" id="t-ereignis"${daten.ereignisse.length?'':' disabled'}>Sichtungen und Strecke (${daten.ereignisse.length})</label><label class="c"><input type="checkbox" id="t-notiz">Notizen</label></div>
-   <div class="k"><button id="t-los" class="haupt">Datei verschicken</button></div><p class="fuss">Wer die Datei hat, kann alles darin sehen und weitergeben.</p>`,{async 't-los'(){
+   <div class="k"><button id="t-los" class="haupt">Datei verschicken</button></div><p class="fuss">Wer die Datei hat, kann alles darin sehen und weitergeben.</p>`,{rueck:()=>$('menue').click(),async 't-los'(){
     const an=k=>$('t-'+k).checked,ohne=o=>an('notiz')?o:{...o,notiz:''},d={...leer(),name:daten.name,geteilt:true,objekte:meine.filter(o=>w.some(([k,,f])=>an(k)&&f(o))).map(ohne),ereignisse:an('ereignis')?daten.ereignisse.map(ohne):[]};
     if(!an('ansitz'))d.ereignisse=d.ereignisse.map(e=>({...e,stand:null})); // verrät sonst die Lage der Ansitze
     if(!d.objekte.length&&!d.ereignisse.length)return melde('Wähle mindestens eine Sache aus.');
@@ -1030,7 +1147,7 @@ if(V){for(const i of ['gps','suche','drei'])$(i).hidden=true;karte.setMaxBounds(
 if(Array.isArray(sicht.mitte)&&sicht.mitte.every(zahl)&&sicht.mitte.length===3)karte.setView(sicht.mitte.slice(0,2),sicht.mitte[2]);else ueberblick();
 labels();namen();hoeheZeigen();zeichne();
 {let e=null;try{e=JSON.parse(lies(KEY+'.entwurf'))}catch{}
- if(e&&Array.isArray(e.p)&&e.p.length&&e.p.every(q=>punktOk([q[1],q[0]]))){const o=e.id&&obj(e.id);if(o||!e.id){ecken(e.typ,o,e.p,e.art?{art:e.art}:{});melde('Deine angefangene Zeichnung ist noch da.')}}
+ if(e&&Array.isArray(e.p)&&e.p.length&&e.p.every(q=>punktOk([q[1],q[0]]))){const o=e.id&&obj(e.id);if(o||!e.id){ecken(e.typ,o,e.p,{art:e.art,nb:Array.isArray(e.nb)?e.nb:undefined});melde('Deine angefangene Zeichnung ist noch da.')}}
  else if(kaputt)melde('Die gespeicherten Daten waren nicht lesbar. Bitte lade deine letzte Sicherung.');
  else if(!speicherOk)melde('Dieser Browser speichert nichts. Bitte nutze kein privates Fenster.');
  else if(!daten.objekte.length)blatt(kopf('Leg dein Revier an')+`<p>Such zuerst die Gegend, dann tippst du die Ecken der Reviergrenze auf der Karte an. Danach kommen die Ansitze.</p><div class="k"><button id="w1" class="haupt">Gegend suchen</button><button id="w2">Grenze einzeichnen</button></div>`,{w1:()=>$('suche').click(),w2:()=>ecken('grenze')});}
